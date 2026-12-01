@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 /// Three short, visually continuous screens under one horizon, so Today feels
 /// like a place the user arrives at rather than a new screen.
@@ -14,6 +16,10 @@ struct OnboardingFlow: View {
     @State private var choice: Choice?
     @State private var draft = PromiseDraft()
     @State private var bandRevealed = false
+    @State private var noteOpen = false
+    @State private var noteText = ""
+    @State private var photoItem: PhotosPickerItem?
+    @State private var photoJPEG: Data?
 
     var body: some View {
         GeometryReader { proxy in
@@ -133,6 +139,9 @@ struct OnboardingFlow: View {
                             }
                         }
                     }
+                    if choice != nil {
+                        noteForLater
+                    }
                 }
                 .padding(.horizontal, Theme.sideMargin)
                 .padding(.top, 8)
@@ -143,6 +152,70 @@ struct OnboardingFlow: View {
                 .disabled(choice == nil)
                 .padding(.horizontal, Theme.sideMargin)
                 .padding(.bottom, 12)
+        }
+    }
+
+    // MARK: Note for later
+
+    /// One quiet option. No instructions, no count, no confirmation.
+    @ViewBuilder
+    private var noteForLater: some View {
+        if !noteOpen {
+            Button("Want to leave a note for later?") {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { noteOpen = true }
+            }
+            .oneType(.body)
+            .buttonStyle(TintButtonStyle(color: palette.secondaryText, pressedColor: Theme.ivory))
+            .frame(minHeight: Theme.minTarget)
+            .padding(.top, 4)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                TextField("Anything you want to remember.", text: $noteText, axis: .vertical)
+                    .oneType(.body)
+                    .foregroundStyle(Theme.ivory)
+                    .tint(Theme.apricot)
+                    .lineLimit(3...8)
+                    .padding(16)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Theme.elevated)
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.edge, lineWidth: 1))
+                    )
+                    .accessibilityLabel("Note for later")
+                HStack(spacing: 14) {
+                    if let photoJPEG, let image = UIImage(data: photoJPEG) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 52, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .accessibilityLabel("Chosen photo")
+                        Button("Remove") {
+                            self.photoJPEG = nil
+                            photoItem = nil
+                        }
+                        .oneType(.label)
+                        .buttonStyle(TintButtonStyle())
+                        .frame(minHeight: Theme.minTarget)
+                    } else {
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Label("Add a photo", systemImage: "photo")
+                                .oneType(.label)
+                                .foregroundStyle(palette.secondaryText)
+                                .frame(minHeight: Theme.minTarget)
+                        }
+                    }
+                }
+            }
+            .transition(.opacity)
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task { @MainActor in
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        photoJPEG = NotePhoto.jpeg(from: data)
+                    }
+                }
+            }
         }
     }
 
@@ -191,13 +264,15 @@ struct OnboardingFlow: View {
     private func finish() {
         var identity = draft.identity.trimmingCharacters(in: .whitespacesAndNewlines)
         if identity.lowercased() == "someone who" { identity = "" }
-        store.finishOnboarding(
+        let finished = store.finishOnboarding(
             identity: identity,
             full: draft.full,
             tiny: draft.tiny,
             schedule: draft.schedule,
             reminder: draft.reminder
         )
+        // Kept without a word; it comes back on the 30th day of practice.
+        if finished, noteOpen { store.saveNote(text: noteText, photoJPEG: photoJPEG) }
     }
 }
 

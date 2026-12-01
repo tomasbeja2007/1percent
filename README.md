@@ -37,7 +37,7 @@ cd CoreTests
 swift test
 ```
 
-The 37 tests cover:
+The 41 tests cover:
 
 - local dates across DST and month and year boundaries
 - recording a promise once per scheduled day
@@ -51,6 +51,7 @@ The 37 tests cover:
 - sync merge: devices converge, the last write wins, Undo syncs, settings stay local
 - the sync key encoding and backup round-trips
 - the widget snapshot
+- milestones, the quiet lines, and the note surviving backup and sync
 
 ## Widgets, Live Activity, sync
 
@@ -80,7 +81,15 @@ The 37 tests cover:
 
 The simulator needs nothing extra. **On a physical iPhone, iCloud and App Groups need a paid Apple Developer membership.** With a free account, delete the `ubiquity-kvstore-identifier` line from `Config/OnePercent.entitlements` to install. Sync then stays unavailable, and everything else works.
 
-Not built: "rest days" and "notes". The new prompts mention them as if they already existed, but the original brief didn't include them.
+### Quiet moments
+
+- **A note for later.** After choosing who they want to become, one option: "Want to leave a note for later?" It opens a field ("Anything you want to remember.") and an optional photo. Nothing confirms it. It's stored on the device (the photo beside the ledger, downscaled) and isn't shown again until a milestone.
+- **Milestones.** On the 30th, 100th and 365th day with something kept, the next open fades in a full screen: the note and photo if there are any, then the date and "You've practiced on 30 days.", and a single Close. Each milestone shows once. If several are passed at once, only the highest shows.
+- **Year grid** in Progress: the year as its only title, a dot per day, filled where something was kept. Tapping a dot opens that day like the calendar does.
+- **"Yesterday was quiet."** appears under Today's date when yesterday had promises scheduled and none were kept. It goes once something is kept, or after leaving the app and coming back.
+- **"Early days are usually quiet."** shows once, on the first Progress visit after about a week. It can be dismissed.
+
+Not built: rest days. The year grid's lighter "rest" mark is waiting on a rest feature that doesn't exist yet. The note syncs its text only; the photo stays on the phone that took it.
 
 ## Layout
 
@@ -143,7 +152,7 @@ python3 Tools/export_catalog.py /tmp/cut <new_art_dir>
 
 **Verified here (Linux, Swift 6.0.3):**
 - The Core package builds.
-- All 37 Core tests pass.
+- All 41 Core tests pass.
 - The horizon composition was prototyped from the same geometry, and the four poses (before any promise, half, all kept, nothing scheduled) were checked as images.
 - The award cutouts were checked on ivory and charcoal.
 

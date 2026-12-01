@@ -20,6 +20,10 @@ final class AppStore {
     private(set) var pendingAwardsSource: UUID?
     /// Set when a stored file could not be read and was moved aside.
     var recoveredFromCorruptFile = false
+    /// A practice-day milestone screen waiting to be shown (30, 100, 365).
+    private(set) var milestone: Int?
+    /// "Yesterday was quiet." for this visit only.
+    private(set) var quietLineVisible = false
 
     private let file: LedgerFile
     let clock: AppClock
@@ -69,6 +73,64 @@ final class AppStore {
         }
         reminders.reschedule(ledger, today: today, now: clock.now())
         publishSurfaces(allowStartingActivity: true)
+        evaluateMoments()
+    }
+
+    // MARK: Quiet moments
+
+    private func evaluateMoments() {
+        guard ledger.onboarded else { return }
+        if milestone == nil, let reached = Moments.milestoneToShow(in: ledger) {
+            if commit({ Moments.markShown(reached, in: &$0) }) { milestone = reached }
+        }
+        if !quietLineVisible, Moments.shouldShowQuietLine(in: ledger, today: today) {
+            if commit({ $0.quietLineDay = today }) { quietLineVisible = true }
+        }
+    }
+
+    /// Leaving the app ends this visit's quiet line.
+    func sceneWentToBackground() {
+        quietLineVisible = false
+    }
+
+    var showsQuietLine: Bool { quietLineVisible && todayStatus.totalCompletions == 0 }
+
+    func closeMilestone() {
+        milestone = nil
+    }
+
+    var shouldShowEarlyLine: Bool { Moments.shouldShowEarlyLine(in: ledger, today: today) }
+
+    func markEarlyLineShown() {
+        commit { $0.earlyLineShown = true }
+    }
+
+    // MARK: Note for later
+
+    private var noteDirectory: URL { file.url.deletingLastPathComponent() }
+
+    func notePhotoURL() -> URL? {
+        guard let name = ledger.note?.photoFileName else { return nil }
+        let url = noteDirectory.appendingPathComponent(name)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Stores what was left on the first day. Nothing is confirmed; it just keeps.
+    func saveNote(text: String, photoJPEG: Data?) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty || photoJPEG != nil else { return }
+        var photoName: String?
+        if let photoJPEG {
+            let name = "note-photo.jpg"
+            do {
+                try FileManager.default.createDirectory(at: noteDirectory, withIntermediateDirectories: true)
+                try photoJPEG.write(to: noteDirectory.appendingPathComponent(name), options: [.atomic, .completeFileProtection])
+                photoName = name
+            } catch {
+                photoName = nil
+            }
+        }
+        commit { $0.note = LaterNote(text: trimmed, photoFileName: photoName, createdDay: today) }
     }
 
     /// Widgets, the Live Activity and iCloud all follow the saved state.

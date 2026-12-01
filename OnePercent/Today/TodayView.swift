@@ -54,10 +54,19 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(alignment: .center) {
-            Text(Formats.longDate(store.today))
-                .oneType(.labelEmphasis)
-                .foregroundStyle(palette.secondaryText)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Formats.longDate(store.today))
+                    .oneType(.labelEmphasis)
+                    .foregroundStyle(palette.secondaryText)
+                    .accessibilityAddTraits(.isHeader)
+                if store.showsQuietLine {
+                    Text(Moments.quietLine)
+                        .oneType(.label)
+                        .foregroundStyle(palette.secondaryText)
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: store.showsQuietLine)
             Spacer()
             IconButton(systemName: "gearshape", label: "Settings") { showSettings = true }
                 .padding(.trailing, -10)

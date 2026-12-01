@@ -4,6 +4,7 @@ import SwiftUI
 /// tiny version was all there was.
 struct ProgressScreen: View {
     @Binding var tab: AppTab
+    var isActive: Bool = true
 
     @Environment(AppStore.self) private var store
     @Environment(\.palette) private var palette
@@ -12,11 +13,13 @@ struct ProgressScreen: View {
 
     @State private var month: DayKey?
     @State private var selected: DayKey?
+    @State private var earlyLineVisible = false
 
     private var shownMonth: DayKey { month ?? store.today.firstOfMonth }
     private var selectedDay: DayKey { selected ?? store.today }
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
                 Text("Progress")
@@ -24,6 +27,20 @@ struct ProgressScreen: View {
                     .foregroundStyle(Theme.ivory)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, 8)
+
+                if earlyLineVisible {
+                    HStack(spacing: 8) {
+                        Text(Moments.earlyLine)
+                            .oneType(.body)
+                            .foregroundStyle(palette.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        IconButton(systemName: "xmark", label: "Dismiss") {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { earlyLineVisible = false }
+                        }
+                        .padding(.trailing, -10)
+                    }
+                    .transition(.opacity)
+                }
 
                 summary
 
@@ -49,10 +66,13 @@ struct ProgressScreen: View {
                     MonthCalendar(month: shownMonth, selected: selectionBinding)
                 }
 
-                DayDetail(day: selectedDay)
-                    .id(selectedDay)
-                    .transition(.opacity)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selectedDay)
+                ZStack {
+                    DayDetail(day: selectedDay)
+                        .id(selectedDay)
+                        .transition(.opacity)
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selectedDay)
+                .id(Self.detailAnchor)
 
                 if store.ledger.completions.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
@@ -65,17 +85,45 @@ struct ProgressScreen: View {
                     .card()
                 }
 
+                YearGrid(
+                    year: shownMonth.year,
+                    kept: Moments.keptDays(inYear: shownMonth.year, in: store.ledger),
+                    today: store.today,
+                    selected: selectedDay
+                ) { day in
+                    // Opens the day the same way the calendar does.
+                    month = day.firstOfMonth
+                    selected = day
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                        reader.scrollTo(Self.detailAnchor, anchor: .top)
+                    }
+                }
+
                 AchievementsSection()
             }
             .padding(.horizontal, Theme.sideMargin)
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
+        }
         .screenBackground()
+        .onAppear { if isActive { considerEarlyLine() } }
+        .onChange(of: isActive) { _, active in
+            if active { considerEarlyLine() } else { earlyLineVisible = false }
+        }
         .onChange(of: store.today) { old, new in
             if month == old.firstOfMonth { month = new.firstOfMonth }
             if selected == old { selected = new }
         }
+    }
+
+    private static let detailAnchor = "day-detail"
+
+    /// Shown once, the first time Progress opens after about a week.
+    private func considerEarlyLine() {
+        guard store.shouldShowEarlyLine else { return }
+        earlyLineVisible = true
+        store.markEarlyLineShown()
     }
 
     private var selectionBinding: Binding<DayKey> {
@@ -393,5 +441,84 @@ struct DayDetail: View {
             return day == store.today ? "Still open" : "Not recorded"
         }
         return completion.variant == .full ? "Kept · \(completion.actionText)" : "Kept, tiny version · \(completion.actionText)"
+    }
+}
+
+// MARK: Year grid
+
+/// The whole year as small dots, one row per month. Filled where something
+/// was kept. No legend, no title but the year.
+struct YearGrid: View {
+    let year: Int
+    let kept: Set<DayKey>
+    let today: DayKey
+    let selected: DayKey
+    let select: (DayKey) -> Void
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(verbatim: String(year))
+                .oneType(.bodyEmphasis, monospacedDigits: true)
+                .foregroundStyle(Theme.ivory)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 4) {
+                ForEach(1...12, id: \.self) { month in
+                    monthRow(month)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func monthRow(_ month: Int) -> some View {
+        let first = DayKey(year: year, month: month, day: 1)
+        let count = first.daysInMonth
+        let keptCount = kept.filter { $0.month == month }.count
+        return HStack(spacing: 0) {
+            ForEach(1...31, id: \.self) { dayNumber in
+                if dayNumber <= count {
+                    let day = DayKey(year: year, month: month, day: dayNumber)
+                    Button { select(day) } label: {
+                        Dot(kept: kept.contains(day), isFuture: day > today, isToday: day == today, isSelected: day == selected)
+                            .frame(maxWidth: .infinity, minHeight: 13)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, minHeight: 13)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Formats.monthTitle(first))
+        .accessibilityValue(keptCount == 1 ? "Something kept on 1 day" : "Something kept on \(keptCount) days")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            let target = kept.filter { $0.month == month }.max() ?? (first > today ? first : min(today, DayKey(year: year, month: month, day: count)))
+            select(target)
+        }
+    }
+
+    private struct Dot: View {
+        let kept: Bool
+        let isFuture: Bool
+        let isToday: Bool
+        let isSelected: Bool
+        @Environment(\.palette) private var palette
+
+        var body: some View {
+            ZStack {
+                Circle()
+                    .fill(kept ? Theme.apricot : Color.white.opacity(isFuture ? 0.04 : 0.09))
+                    .frame(width: 6, height: 6)
+                if isSelected || isToday {
+                    Circle()
+                        .strokeBorder(isSelected ? Theme.apricot : palette.secondaryText.opacity(0.7), lineWidth: 1)
+                        .frame(width: 11, height: 11)
+                }
+            }
+        }
     }
 }

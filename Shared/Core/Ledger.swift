@@ -50,11 +50,20 @@ public struct Ledger: Codable, Equatable, Sendable {
     /// Removed completions by record key, with the time they were removed.
     /// Lets sync tell "never recorded" from "recorded, then undone".
     public var removedCompletions: [String: Date] = [:]
+    /// Something left on the first day, shown again on milestone days.
+    public var note: LaterNote?
+    /// Practice-day milestones whose screen has been shown.
+    public var shownMilestones: Set<Int> = []
+    /// The date "Yesterday was quiet." was last shown, so it appears once.
+    public var quietLineDay: DayKey?
+    /// "Early days are usually quiet." has been shown.
+    public var earlyLineShown: Bool = false
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case schema, onboarded, promises, completions, awards, announcedAwards, revealedAwards, settings, removedCompletions
+        case note, shownMilestones, quietLineDay, earlyLineShown
     }
 
     /// Tolerant decoding: fields added in later versions fall back to defaults.
@@ -69,6 +78,10 @@ public struct Ledger: Codable, Equatable, Sendable {
         revealedAwards = try c.decodeIfPresent(Set<AwardID>.self, forKey: .revealedAwards) ?? []
         settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
         removedCompletions = try c.decodeIfPresent([String: Date].self, forKey: .removedCompletions) ?? [:]
+        note = try c.decodeIfPresent(LaterNote.self, forKey: .note)
+        shownMilestones = try c.decodeIfPresent(Set<Int>.self, forKey: .shownMilestones) ?? []
+        quietLineDay = try c.decodeIfPresent(DayKey.self, forKey: .quietLineDay)
+        earlyLineShown = try c.decodeIfPresent(Bool.self, forKey: .earlyLineShown) ?? false
     }
 
     // MARK: Queries

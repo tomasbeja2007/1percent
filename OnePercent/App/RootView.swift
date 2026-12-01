@@ -37,14 +37,21 @@ struct RootView: View {
             } else {
                 OnboardingFlow().transition(.opacity)
             }
+            if let milestone = store.milestone {
+                MilestoneView(days: max(milestone, store.ledger.practiceDays.count)) { store.closeMilestone() }
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: store.ledger.onboarded)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: store.milestone)
         .onAppear {
             store.refreshDay()
             Haptics.prepare()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.refreshDay() }
+            if phase == .background { store.sceneWentToBackground() }
         }
         .onOpenURL { url in
             // onepercent://today from widgets and the Live Activity.
@@ -68,7 +75,7 @@ struct RootView: View {
     private var main: some View {
         ZStack {
             TodayView(tab: $tab).tabContent(tab == .today)
-            ProgressScreen(tab: $tab).tabContent(tab == .progress)
+            ProgressScreen(tab: $tab, isActive: tab == .progress).tabContent(tab == .progress)
             PromisesView().tabContent(tab == .promises)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

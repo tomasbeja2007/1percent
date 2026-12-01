@@ -59,6 +59,12 @@ extension Ledger {
         removedCompletions = nextRemoved
 
         onboarded = onboarded || remote.onboarded
+        shownMilestones.formUnion(remote.shownMilestones)
+        earlyLineShown = earlyLineShown || remote.earlyLineShown
+        if note == nil, let theirs = remote.note {
+            // Text travels; a photo stays on the device that took it.
+            note = LaterNote(text: theirs.text, photoFileName: nil, createdDay: theirs.createdDay)
+        }
         revealedAwards.formUnion(remote.revealedAwards)
         announcedAwards.formUnion(remote.announcedAwards)
         refreshAwards()
@@ -88,6 +94,10 @@ public enum SyncCodec {
         var onboarded: Bool
         var announced: Set<AwardID>
         var revealed: Set<AwardID>
+        var milestones: Set<Int>?
+        var earlyLineShown: Bool?
+        var noteText: String?
+        var noteDay: DayKey?
     }
 
     public static func encode(_ ledger: Ledger) -> [String: Data] {
@@ -111,7 +121,9 @@ public enum SyncCodec {
             let sorted = records.sorted { $0.key < $1.key }
             if let data = try? encoder.encode(sorted) { result[monthPrefix + month] = data }
         }
-        let meta = Meta(onboarded: ledger.onboarded, announced: ledger.announcedAwards, revealed: ledger.revealedAwards)
+        let meta = Meta(onboarded: ledger.onboarded, announced: ledger.announcedAwards, revealed: ledger.revealedAwards,
+                        milestones: ledger.shownMilestones, earlyLineShown: ledger.earlyLineShown,
+                        noteText: ledger.note?.text, noteDay: ledger.note?.createdDay)
         if let data = try? encoder.encode(meta) { result[metaKey] = data }
         return result
     }
@@ -136,6 +148,11 @@ public enum SyncCodec {
                 ledger.onboarded = meta.onboarded
                 ledger.announcedAwards = meta.announced
                 ledger.revealedAwards = meta.revealed
+                ledger.shownMilestones = meta.milestones ?? []
+                ledger.earlyLineShown = meta.earlyLineShown ?? false
+                if let text = meta.noteText, let day = meta.noteDay {
+                    ledger.note = LaterNote(text: text, photoFileName: nil, createdDay: day)
+                }
             }
         }
         return ledger
