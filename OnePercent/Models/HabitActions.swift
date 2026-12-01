@@ -79,3 +79,25 @@ enum TimeSlot {
         date(for: minutes).formatted(date: .omitted, time: .shortened)
     }
 }
+
+/// The routine moments a habit can be stacked onto, each with a default time.
+struct AnchorCue: Identifiable, Hashable {
+    let title: String
+    let defaultMinutes: Int
+    let symbol: String
+
+    var id: String { title }
+
+    static let all: [AnchorCue] = [
+        AnchorCue(title: "After waking up", defaultMinutes: 6 * 60 + 30, symbol: "sunrise"),
+        AnchorCue(title: "After morning coffee", defaultMinutes: 8 * 60, symbol: "cup.and.saucer"),
+        AnchorCue(title: "Deep work", defaultMinutes: 10 * 60, symbol: "laptopcomputer"),
+        AnchorCue(title: "After lunch", defaultMinutes: 13 * 60, symbol: "fork.knife"),
+        AnchorCue(title: "After work", defaultMinutes: 18 * 60, symbol: "figure.walk"),
+        AnchorCue(title: "Before bed", defaultMinutes: 21 * 60 + 30, symbol: "moon")
+    ]
+
+    static func named(_ title: String) -> AnchorCue? {
+        all.first { $0.title == title }
+    }
+}

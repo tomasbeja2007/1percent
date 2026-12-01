@@ -288,31 +288,6 @@ private struct SignaturePad: View {
     }
 }
 
-/// Smooth strokes through the sampled points using quadratic curves between midpoints.
-private struct SignaturePath: Shape {
-    let strokes: [[CGPoint]]
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for points in strokes {
-            guard let first = points.first else { continue }
-            path.move(to: first)
-            if points.count == 1 {
-                path.addLine(to: first)
-                continue
-            }
-            for index in 1..<points.count {
-                let previous = points[index - 1]
-                let current = points[index]
-                let mid = CGPoint(x: (previous.x + current.x) / 2, y: (previous.y + current.y) / 2)
-                path.addQuadCurve(to: mid, control: previous)
-            }
-            if let last = points.last { path.addLine(to: last) }
-        }
-        return path
-    }
-}
-
 // MARK: - Shared lab chrome
 
 private struct LabHeader: View {

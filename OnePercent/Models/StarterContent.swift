@@ -14,11 +14,11 @@ enum StarterContent {
         let starters: [(goal: Goal, habit: Habit)] = [
             (Goal(title: "Marathon", identityLabel: "Runner", iconName: "figure.run", sortOrder: 0),
              Habit(title: "Run 10 minutes", twoMinuteFallback: "Put on shoes + walk 2 min",
-                   anchorCue: "After waking", timeSlot: 6 * 60 + 30)),
+                   anchorCue: "After waking up", timeSlot: 6 * 60 + 30)),
             (Goal(title: "24 Books", identityLabel: "Reader", iconName: "book",
                   targetValue: 24, sortOrder: 1),
              Habit(title: "Read 10 pages", twoMinuteFallback: "Read 1 page",
-                   anchorCue: "After coffee", timeSlot: 8 * 60)),
+                   anchorCue: "After morning coffee", timeSlot: 8 * 60)),
             (Goal(title: "Launch App", identityLabel: "Builder", iconName: "sparkles", sortOrder: 2),
              Habit(title: "Ship one feature", twoMinuteFallback: "Write 1 line of code",
                    anchorCue: "Deep work", timeSlot: 10 * 60, timerSeconds: 25 * 60)),

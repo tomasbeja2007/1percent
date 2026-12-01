@@ -14,6 +14,11 @@ final class UserProfile {
     var lowEnergyModeDateKey: String?
     /// Week key of the last completed Sunday Review, so it is shown once per week.
     var lastSundayReviewWeekKey: String?
+    /// Onboarding answers (screens 04 and 05).
+    var historyChoice: String = ""
+    var blockers: [String] = []
+    /// The user opted in to the morning cue and the evening streak guard.
+    var remindersEnabled: Bool = false
 
     init(
         name: String = "",

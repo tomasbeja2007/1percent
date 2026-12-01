@@ -31,7 +31,7 @@ struct GoalEditorView: View {
     @State private var targetValue = 10.0
     @State private var dailyStep = ""
     @State private var fallback = ""
-    @State private var cue = "After waking"
+    @State private var cue = AnchorCue.all[0].title
     @State private var time = TimeSlot.date(for: 7 * 60)
     @State private var hasTimer = false
     @State private var timerMinutes = 25
@@ -43,7 +43,11 @@ struct GoalEditorView: View {
         "brain.head.profile", "leaf", "pencil", "music.note", "camera", "laptopcomputer",
         "figure.mind.and.body", "fork.knife", "bed.double", "globe"
     ]
-    static let cues = ["After waking", "After coffee", "Deep work", "At lunch", "After work", "Before bed"]
+    /// The shared anchor cues, plus the habit's own cue if it was written elsewhere.
+    private var cues: [String] {
+        let titles = AnchorCue.all.map(\.title)
+        return titles.contains(cue) ? titles : titles + [cue]
+    }
 
     private var editingGoal: Goal? {
         if case .edit(let goal) = target { return goal }
@@ -90,7 +94,7 @@ struct GoalEditorView: View {
 
                 Section("When") {
                     Picker("Habit cue", selection: $cue) {
-                        ForEach(Self.cues, id: \.self) { Text($0).tag($0) }
+                        ForEach(cues, id: \.self) { Text($0).tag($0) }
                     }
                     DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                 }
