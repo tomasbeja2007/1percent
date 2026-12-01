@@ -24,7 +24,6 @@ struct MotionSandboxView: View {
     private let startDate = Calendar.current.startOfDay(for: .now)
 
     private var doneCount: Int { habits.filter(\.isDone).count }
-    private var progress: Double { habits.isEmpty ? 0 : Double(doneCount) / Double(habits.count) }
     private var isDayComplete: Bool { !habits.isEmpty && doneCount == habits.count }
 
     private var dayNumber: Int {
@@ -111,63 +110,15 @@ struct MotionSandboxView: View {
     }
 
     private var heroBubble: some View {
-        ObsidianOrbView(.heroToday, progress: progress, light: progress) {
-            VStack(spacing: 6) {
-                ZStack {
-                    if lowEnergy {
-                        Text("Low-Energy Day").eyebrowStyle().transition(.morph)
-                    } else {
-                        Text("1% Daily").eyebrowStyle().transition(.morph)
-                    }
-                }
-
-                ZStack {
-                    if lowEnergy {
-                        Text("2-Min Safety Net")
-                            .font(.system(size: 30, weight: .semibold))
-                            .transition(.morph)
-                    } else {
-                        Text("Day \(dayNumber)")
-                            .font(.system(size: 54, weight: .semibold))
-                            .monospacedDigit()
-                            .transition(.morph)
-                    }
-                }
-                .foregroundStyle(OnePercentTheme.pearl)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-
-                ZStack {
-                    if lowEnergy {
-                        Text("Keep the identity alive").transition(.morph)
-                    } else {
-                        Text(statusLine)
-                            .monospacedDigit()
-                            .contentTransition(.numericText(value: Double(doneCount)))
-                            .transition(.morph)
-                    }
-                }
-                .font(.system(size: 17))
-                .foregroundStyle(OnePercentTheme.pearl.opacity(0.78))
-            }
-            .padding(.horizontal, 26)
-            .animation(OnePercentMotion.checkIn, value: lowEnergy)
-            .animation(OnePercentMotion.checkIn, value: doneCount)
-            .allowsHitTesting(false)
-        }
-        .modifier(DayCompleteBreath(trigger: dayCompleteTrigger))
+        TodayHeroBubble(
+            dayNumber: dayNumber,
+            lowEnergy: lowEnergy,
+            votes: doneCount,
+            total: habits.count,
+            celebrateTrigger: dayCompleteTrigger
+        )
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lowEnergy ? "Low-energy day, 2-minute safety net" : "Day \(dayNumber), \(statusLine)")
-    }
-
-    private var statusLine: String {
-        switch doneCount {
-        case 0: "Cast your first vote"
-        case habits.count: "1% won today"
-        default: "\(doneCount) of \(habits.count) votes cast"
-        }
     }
 
     private var habitsCard: some View {
@@ -343,24 +294,4 @@ struct FocusSession: Identifiable, Equatable {
     let id = UUID()
     let habitIndex: Int
     let duration: TimeInterval
-}
-
-/// The gentle 1.03× breath when the day reaches 100%.
-struct DayCompleteBreath: ViewModifier {
-    let trigger: Int
-
-    struct Values {
-        var scale: CGFloat = 1
-    }
-
-    func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: Values(), trigger: trigger) { view, value in
-            view.scaleEffect(value.scale)
-        } keyframes: { _ in
-            KeyframeTrack(\.scale) {
-                SpringKeyframe(1.03, duration: 0.42, spring: OnePercentMotion.breathSpring)
-                SpringKeyframe(1.0, duration: 0.9, spring: OnePercentMotion.breathSpring)
-            }
-        }
-    }
 }
