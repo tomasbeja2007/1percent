@@ -56,7 +56,7 @@ OnePercent/
   Services/      Clock, haptics, local reminders, VoiceOver announcements
   Today/  Onboarding/  ProgressTab/  Promises/  Achievements/  Settings/
   Assets.xcassets
-Tools/cutout_awards.py   Cleans the supplied award renders (see below)
+Tools/                   cutout_awards.py cleans award renders; export_catalog.py installs art
 Art/                     Original renders, 1024 px masters, QA contact sheet
 Tests/                   Core unit tests
 ```
@@ -82,7 +82,17 @@ The app follows brief v2: deep charcoal `#1A1A1F` â†’ warm charcoal `#2A2520` â†
 - it turns the arch's opening into evenly translucent smoked glass
 - it fades loose warm haze into partly transparent light
 
-It exports 180/360/540 px catalog images and keeps 1024 px masters in `Art/Masters`. `Art/award-contact-sheet.png` shows all eight on ivory and on charcoal. The cutouts hold up at app sizes, but a renderer exporting true-alpha PNGs would still be better. If you get those, drop them into the asset catalog under the same names.
+It exports 180/360/540 px catalog images and keeps 1024 px masters in `Art/Masters`. `Tools/export_catalog.py` then installs the award images, the app icon and the sky plate into the asset catalog. To swap in a new art set:
+
+```bash
+python3 Tools/cutout_awards.py <new_art_dir> /tmp/cut
+```
+
+```bash
+python3 Tools/export_catalog.py /tmp/cut <new_art_dir>
+```
+
+ `Art/award-contact-sheet.png` shows all eight on ivory and on charcoal. The cutouts hold up at app sizes, but a renderer exporting true-alpha PNGs would still be better. If you get those, drop them into the asset catalog under the same names.
 
 `One-Percent-Design-System.svg`, which the brief mentions, was not supplied. The tokens come from the brief's tables.
 
