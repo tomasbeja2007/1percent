@@ -1,0 +1,116 @@
+import SwiftUI
+
+/// Baseline design tokens from the brief. Adjust them together.
+enum Theme {
+    // MARK: Color
+
+    static let canvas = Color(hex: 0x09090C)
+    static let surface = Color(hex: 0x15151B)
+    static let elevated = Color(hex: 0x1C1C24)
+    static let ivory = Color(hex: 0xF6F2EA)
+    static let lavender = Color(hex: 0xA8A6B2)
+    static let indigo = Color(hex: 0x2B2747)
+    static let violet = Color(hex: 0x73658D)
+    static let apricot = Color(hex: 0xFFC18B)
+    static let apricotDeep = Color(hex: 0xF2A36F)
+    static let sunCore = Color(hex: 0xFFE0BC)
+    static let skyTop = Color(hex: 0x0D0C15)
+    static let ridgeNear = Color(hex: 0x0B0A10)
+    static let ridgeFar = Color(hex: 0x1A1729)
+    static let muted = Color(hex: 0x2C2A36)
+    static let danger = Color(hex: 0xE58A7B)
+
+    /// Text and controls drawn on apricot.
+    static let onApricot = Color(hex: 0x1A1420)
+
+    // MARK: Geometry
+
+    static let sideMargin: CGFloat = 20
+    static let sectionSpacing: CGFloat = 28
+    static let cardSpacing: CGFloat = 12
+    static let cardPadding: CGFloat = 17
+    static let cardRadius: CGFloat = 24
+    static let minTarget: CGFloat = 44
+    static let tabBarHeight: CGFloat = 58
+}
+
+extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: opacity
+        )
+    }
+}
+
+// MARK: Contrast-aware tokens
+
+struct Palette {
+    let contrast: ColorSchemeContrast
+
+    var secondaryText: Color { contrast == .increased ? Color(hex: 0xD2D0DA) : Theme.lavender }
+    var edge: Color { Color.white.opacity(contrast == .increased ? 0.22 : 0.08) }
+    var separator: Color { Color.white.opacity(contrast == .increased ? 0.20 : 0.07) }
+    var controlStroke: Color { contrast == .increased ? Theme.ivory : Theme.lavender.opacity(0.7) }
+}
+
+extension EnvironmentValues {
+    var palette: Palette { Palette(contrast: colorSchemeContrast) }
+}
+
+// MARK: Typography
+
+/// SF Pro (or New York for `.serif`) at a brief-specified size that still
+/// scales with Dynamic Type through the given text style.
+struct ScaledFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+    private let design: Font.Design
+    private let monospacedDigits: Bool
+
+    init(size: CGFloat, relativeTo style: Font.TextStyle, weight: Font.Weight, design: Font.Design, monospacedDigits: Bool) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
+        self.monospacedDigits = monospacedDigits
+    }
+
+    func body(content: Content) -> some View {
+        let font = Font.system(size: size, weight: weight, design: design)
+        return content.font(monospacedDigits ? font.monospacedDigit() : font)
+    }
+}
+
+enum TypeRole {
+    case editorial      // 38 pt serif: welcome + Today headline
+    case screenTitle    // 32 pt bold
+    case row            // 20 pt semibold
+    case body           // 17 pt
+    case bodyEmphasis   // 17 pt semibold
+    case label          // 14 pt
+    case labelEmphasis  // 14 pt semibold
+    case caption        // 13 pt
+    case tab            // 11 pt medium
+}
+
+extension View {
+    func oneType(_ role: TypeRole, monospacedDigits: Bool = false) -> some View {
+        let spec: (CGFloat, Font.TextStyle, Font.Weight, Font.Design) = {
+            switch role {
+            case .editorial: return (38, .largeTitle, .regular, .serif)
+            case .screenTitle: return (32, .largeTitle, .bold, .default)
+            case .row: return (20, .title3, .semibold, .default)
+            case .body: return (17, .body, .regular, .default)
+            case .bodyEmphasis: return (17, .body, .semibold, .default)
+            case .label: return (14, .subheadline, .regular, .default)
+            case .labelEmphasis: return (14, .subheadline, .semibold, .default)
+            case .caption: return (13, .footnote, .regular, .default)
+            case .tab: return (11, .caption2, .medium, .default)
+            }
+        }()
+        return modifier(ScaledFont(size: spec.0, relativeTo: spec.1, weight: spec.2, design: spec.3, monospacedDigits: monospacedDigits))
+    }
+}
