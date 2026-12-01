@@ -118,7 +118,14 @@ struct OneTabBar: View {
                             .opacity(isSelected ? 1 : 0)
                         Text(tab.title)
                             .oneType(.tab)
-                            .foregroundStyle(isSelected ? Theme.ivory : palette.secondaryText)
+                            .foregroundStyle(isSelected ? Theme.apricot : palette.secondaryText)
+                    }
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 14)
+                    .background {
+                        // A warm wash behind the selected destination, so it reads at a glance.
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Theme.apricot.opacity(isSelected ? 0.14 : 0))
                     }
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .contentShape(Rectangle())

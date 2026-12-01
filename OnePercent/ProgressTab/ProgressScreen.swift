@@ -137,10 +137,15 @@ struct ProgressScreen: View {
         let isCurrent = shownMonth.isSameMonth(as: store.today)
         let earliest = store.ledger.earliestDay?.firstOfMonth ?? store.today.firstOfMonth
         return HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Copy.keptCount(stats.kept))
-                    .oneType(.row, monospacedDigits: true)
-                    .foregroundStyle(Theme.ivory)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(stats.kept)")
+                        .oneType(.figure, monospacedDigits: true)
+                        .foregroundStyle(stats.kept > 0 ? Theme.apricot : Theme.ivory)
+                    Text(stats.kept == 1 ? "promise kept" : "promises kept")
+                        .oneType(.bodyEmphasis)
+                        .foregroundStyle(Theme.ivory)
+                }
                 Text(isCurrent ? "This month" : Formats.monthTitle(shownMonth))
                     .oneType(.label)
                     .foregroundStyle(palette.secondaryText)
@@ -162,6 +167,7 @@ struct ProgressScreen: View {
             }
             .padding(.trailing, -10)
         }
+        .card()
     }
 
     private func practiceLine(_ stats: MonthSummary) -> String {

@@ -29,13 +29,14 @@ struct HorizonScene: View {
                 SkyLayer(geometry: geometry)
                 // Before anything is kept the sky is a touch deeper; the
                 // hush lifts as the sun rises.
-                Theme.skyTop.opacity(0.15 * (1 - warmth))
+                Theme.skyTop.opacity(0.12 * (1 - warmth))
                 SkyWarmthLayer(geometry: geometry)
                     .opacity(light)
                 LightLayer(geometry: geometry, fraction: pose.fraction, warmth: warmth, neutral: pose.neutral)
                 FarRidgeLayer(geometry: geometry)
                 FarRidgeWarmth(geometry: geometry)
                     .opacity(light)
+                MidRidgeLayer(geometry: geometry)
                 SunLayer(geometry: geometry, fraction: pose.fraction)
                 NearRidgeLayer(geometry: geometry)
                 RimLightLayer(geometry: geometry)
@@ -99,7 +100,7 @@ private struct LightLayer: View {
             // Warm band along the horizon, widening as the sun rises.
             let bandOpacity = SunMath.bandOpacity(fraction: warmth) * (neutral ? 0.6 : 1)
             let halfWidth = CGFloat(SunMath.bandWidth(fraction: light)) * size.width * 0.5
-            let halfHeight = (30 + 30 * CGFloat(light)) * size.height / 340
+            let halfHeight = (34 + 34 * CGFloat(light)) * size.height / 392
             var band = context
             band.translateBy(x: geometry.sunX, y: ridgeY - 4)
             band.scaleBy(x: halfWidth / halfHeight, y: 1)
@@ -110,8 +111,8 @@ private struct LightLayer: View {
             )
 
             // Wide, soft bloom that grows with the sun. Contained in the scene.
-            let bloomRadius = size.width * CGFloat(0.22 + 0.20 * light) * 2
-            let bloomPeak = 0.05 + 0.20 * light
+            let bloomRadius = size.width * CGFloat(0.24 + 0.22 * light) * 2
+            let bloomPeak = 0.08 + 0.22 * light
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - bloomRadius, y: center.y - bloomRadius, width: bloomRadius * 2, height: bloomRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: bloomPeak), center: center, startRadius: 0, endRadius: bloomRadius)
@@ -119,8 +120,8 @@ private struct LightLayer: View {
 
             // Glow around the disk. Lives in the sky layer only, behind the
             // ridges, so text and controls keep their contrast.
-            let glowRadius = r * 3.0 * 2
-            let glowPeak = 0.18 + 0.46 * light
+            let glowRadius = r * 2.6 * 2
+            let glowPeak = 0.30 + 0.45 * light
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - glowRadius, y: center.y - glowRadius, width: glowRadius * 2, height: glowRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: glowPeak), center: center, startRadius: 0, endRadius: glowRadius)
@@ -154,10 +155,10 @@ private struct SkyWarmthLayer: View {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: warm.opacity(0), location: 0),
-                        .init(color: warm.opacity(0.30 * 0.10), location: 0.35),
-                        .init(color: warm.opacity(0.30 * 0.33), location: 0.6),
-                        .init(color: warm.opacity(0.30 * 0.70), location: 0.85),
-                        .init(color: warm.opacity(0.30), location: 1),
+                        .init(color: warm.opacity(0.32 * 0.10), location: 0.35),
+                        .init(color: warm.opacity(0.32 * 0.33), location: 0.6),
+                        .init(color: warm.opacity(0.32 * 0.70), location: 0.85),
+                        .init(color: warm.opacity(0.32), location: 1),
                     ]),
                     startPoint: CGPoint(x: 0, y: top),
                     endPoint: CGPoint(x: 0, y: geometry.ridgeY)
@@ -186,11 +187,22 @@ private struct FarRidgeWarmth: View {
             context.fill(
                 geometry.ridgePath({ geometry.farRidge(atUnit: $0) }, closed: true),
                 with: .radialGradient(
-                    Gradient(colors: [Theme.apricot.opacity(0.16), Theme.apricot.opacity(0)]),
+                    Gradient(colors: [Theme.apricot.opacity(0.18), Theme.apricot.opacity(0)]),
                     center: CGPoint(x: geometry.sunX, y: geometry.ridgeY),
                     startRadius: 0, endRadius: size.width * 0.42
                 )
             )
+        }
+    }
+}
+
+/// The middle tone between the far range and the near ridge.
+private struct MidRidgeLayer: View {
+    let geometry: HorizonGeometry
+
+    var body: some View {
+        Canvas { context, _ in
+            context.fill(geometry.ridgePath({ geometry.midRidge(atUnit: $0) }, closed: true), with: .color(Theme.ridgeMid))
         }
     }
 }
@@ -297,10 +309,10 @@ enum GrainTile {
     }()
 }
 
-/// The hero is roughly the top 40% of the screen; a little less on compact
+/// The hero is the centerpiece: a little under half the screen; less on compact
 /// phones so the first promise and both completion paths stay in view.
 struct HeroHeight {
     static func value(forScreenHeight height: CGFloat) -> CGFloat {
-        (height * (height < 700 ? 0.36 : 0.40)).rounded()
+        (height * (height < 700 ? 0.38 : 0.46)).rounded()
     }
 }

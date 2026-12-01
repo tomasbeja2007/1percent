@@ -310,8 +310,9 @@ final class SunMathTests: XCTestCase {
         XCTAssertLessThan(atZero, r * 0.5) // well over a third of the disk shows before anything is kept
         XCTAssertLessThan(SunMath.centerOffset(fraction: 0.5, radius: r), 0) // most of the disk
         XCTAssertLessThan(SunMath.centerOffset(fraction: 1, radius: r) + r, 0) // whole disk clear
-        XCTAssertEqual(SunMath.bandOpacity(fraction: 1), 0.32, accuracy: 1e-9)
-        XCTAssertEqual(SunMath.radius(forSceneHeight: 340), 28.9, accuracy: 1e-9)
+        XCTAssertEqual(SunMath.bandOpacity(fraction: 1), 0.34, accuracy: 1e-9)
+        XCTAssertEqual(SunMath.radius(forSceneHeight: 390), 39, accuracy: 1e-9)
+        XCTAssertEqual(SunMath.radius(forSceneHeight: 600), 44, accuracy: 1e-9)
     }
 
     func testRetargetFromVisiblePose() {

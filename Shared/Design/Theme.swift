@@ -20,10 +20,11 @@ enum Theme {
     static let copper = Color(hex: 0xB97A4E)
     static let apricot = Color(hex: 0xFFC18B)
     static let apricotDeep = Color(hex: 0xF2A36F)
-    static let sunCore = Color(hex: 0xFFE6C8)
+    static let sunCore = Color(hex: 0xFFF1DE)
     static let skyTop = Color(hex: 0x0E0E11)
-    static let ridgeNear = Color(hex: 0x121114)
-    static let ridgeFar = Color(hex: 0x2B2723)
+    static let ridgeNear = Color(hex: 0x111013)
+    static let ridgeMid = Color(hex: 0x1D1B1D)
+    static let ridgeFar = Color(hex: 0x2E2925)
     static let muted = Color(hex: 0x2A2724)
     static let danger = Color(hex: 0xE58A7B)
 
@@ -126,6 +127,7 @@ struct ScaledFont: ViewModifier {
 enum TypeRole {
     case editorial      // 38 pt serif: only the welcome and the main Today headline
     case title          // 24 pt semibold SF: sheet leads and similar
+    case figure         // 44 pt semibold SF: the one big number on Progress
     case screenTitle    // 32 pt bold
     case row            // 20 pt semibold
     case body           // 17 pt
@@ -142,6 +144,7 @@ extension View {
             switch role {
             case .editorial: return (38, .largeTitle, .regular, .serif)
             case .title: return (24, .title2, .semibold, .default)
+            case .figure: return (44, .largeTitle, .semibold, .default)
             case .screenTitle: return (32, .largeTitle, .bold, .default)
             case .row: return (20, .title3, .semibold, .default)
             case .body: return (17, .body, .regular, .default)

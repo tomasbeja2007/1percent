@@ -16,7 +16,13 @@ struct HorizonGeometry {
     /// Foreground ridge height (fraction of scene height) at unit x.
     func nearRidge(atUnit x: Double) -> CGFloat {
         let t = 2 * Double.pi
-        return CGFloat(0.790 + 0.035 * sin(t * (1.05 * x + 0.18)) + 0.018 * sin(t * (2.6 * x + 0.42)) + 0.006 * sin(t * (6.1 * x + 0.10)))
+        return CGFloat(0.800 + 0.032 * sin(t * (1.05 * x + 0.18)) + 0.016 * sin(t * (2.6 * x + 0.42)) + 0.006 * sin(t * (6.1 * x + 0.10)))
+    }
+
+    /// Middle ridge, between the far range and the near ridge.
+    func midRidge(atUnit x: Double) -> CGFloat {
+        let t = 2 * Double.pi
+        return CGFloat(0.765 + 0.030 * sin(t * (1.4 * x + 0.85)) + 0.014 * sin(t * (3.3 * x + 0.20)))
     }
 
     func farRidge(atUnit x: Double) -> CGFloat {
