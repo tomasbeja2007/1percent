@@ -7,5 +7,18 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.onepercent.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>onepercent</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

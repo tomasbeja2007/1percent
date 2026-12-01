@@ -46,6 +46,13 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.refreshDay() }
         }
+        .onOpenURL { url in
+            // onepercent://today from widgets and the Live Activity.
+            if url.scheme == "onepercent" {
+                store.refreshDay()
+                tab = .today
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in store.refreshDay() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in store.refreshDay() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.refreshDay() }

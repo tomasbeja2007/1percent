@@ -24,6 +24,7 @@ final class AppStore {
     private let file: LedgerFile
     let clock: AppClock
     private let reminders = ReminderScheduler.shared
+    private let cloud = CloudSync()
 
     init(file: LedgerFile = LedgerFile(url: LedgerFile.defaultURL()), clock: AppClock = .live, seed: Ledger? = nil) {
         self.file = file
@@ -34,6 +35,7 @@ final class AppStore {
             seeded.settleAwardsOnLoad()
             ledger = seeded
             try? file.save(seeded)
+            configureCloud()
             return
         }
         do {
@@ -47,6 +49,12 @@ final class AppStore {
             ledger = Ledger()
             recoveredFromCorruptFile = true
         }
+        configureCloud()
+    }
+
+    private func configureCloud() {
+        cloud.onRemoteChange = { [weak self] remote in self?.mergeIn(remote) }
+        if ledger.settings.iCloudSync { cloud.start() }
     }
 
     // MARK: Day
@@ -60,6 +68,21 @@ final class AppStore {
             pendingAwardsSource = nil
         }
         reminders.reschedule(ledger, today: today, now: clock.now())
+        publishSurfaces(allowStartingActivity: true)
+    }
+
+    /// Widgets, the Live Activity and iCloud all follow the saved state.
+    private func publishSurfaces(allowStartingActivity: Bool = false) {
+        let snapshot = TodaySnapshot(ledger: ledger, today: today, now: clock.now())
+        WidgetBridge.publish(snapshot)
+        let midnight = today.adding(days: 1).startDate()
+        LiveActivityController.sync(
+            day: snapshot.day(for: today),
+            enabled: ledger.settings.liveActivity,
+            allowStart: allowStartingActivity,
+            nextMidnight: midnight
+        )
+        cloud.push(ledger)
     }
 
     // MARK: Derived state for Today
@@ -95,6 +118,7 @@ final class AppStore {
             try file.save(next)
             ledger = next
             reminders.reschedule(next, today: today, now: clock.now())
+            publishSurfaces()
             return true
         } catch {
             saveFailure = SaveFailure(retry: { [weak self] in self?.retrySave(next) })
@@ -107,6 +131,7 @@ final class AppStore {
             try file.save(next)
             ledger = next
             reminders.reschedule(next, today: today, now: clock.now())
+            publishSurfaces()
         } catch {
             saveFailure = SaveFailure(retry: { [weak self] in self?.retrySave(next) })
         }
@@ -204,6 +229,45 @@ final class AppStore {
         }
     }
 
+    // MARK: Limit
+
+    var activeLimit: Int { ledger.activeLimit }
+    var canAddPromise: Bool { ledger.canActivateAnother }
+
+    // MARK: Sync and backup
+
+    /// Folds in a remote or backup copy. Newest wins per record; settings stay.
+    func mergeIn(_ remote: Ledger) {
+        commit { $0.merge(remote) }
+    }
+
+    func setICloudSync(_ on: Bool) {
+        guard commit({ $0.settings.iCloudSync = on }) else { return }
+        if on {
+            cloud.start()
+            cloud.push(ledger)
+        } else {
+            cloud.stop()
+        }
+    }
+
+    func setAllowFiveActive(_ on: Bool) {
+        commit { $0.settings.allowFiveActive = on }
+    }
+
+    func setLiveActivity(_ on: Bool) {
+        commit { $0.settings.liveActivity = on }
+        if on {
+            publishSurfaces(allowStartingActivity: true)
+        } else {
+            LiveActivityController.endAll()
+        }
+    }
+
+    func backupData() -> Data? {
+        try? Backup.data(for: ledger)
+    }
+
     // MARK: Settings
 
     func setHaptics(_ on: Bool) {
@@ -221,6 +285,9 @@ final class AppStore {
             pendingAwards = []
             pendingAwardsSource = nil
             reminders.clearAll()
+            cloud.stop()
+            LiveActivityController.endAll()
+            publishSurfaces()
         } catch {
             saveFailure = SaveFailure(retry: { [weak self] in self?.eraseEverything() })
         }

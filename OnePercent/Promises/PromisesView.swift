@@ -8,6 +8,7 @@ struct PromisesView: View {
     @State private var editing: Promise?
     @State private var adding = false
     @State private var editMode: EditMode = .inactive
+    @State private var showLimit = false
 
     var body: some View {
         NavigationStack {
@@ -47,6 +48,7 @@ struct PromisesView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $editing) { PromiseEditor(mode: .edit($0)) }
             .sheet(isPresented: $adding) { PromiseEditor(mode: .add) }
+            .limitExplanation(isPresented: $showLimit, limit: store.activeLimit)
         }
     }
 
@@ -68,12 +70,11 @@ struct PromisesView: View {
                 }
             }
             Button {
-                adding = true
+                if store.canAddPromise { adding = true } else { showLimit = true }
             } label: {
                 Label("Add promise", systemImage: "plus")
             }
-            .buttonStyle(PillButtonStyle(kind: store.ledger.canActivateAnother ? .ivory : .quiet))
-            .disabled(!store.ledger.canActivateAnother)
+            .buttonStyle(PillButtonStyle(kind: store.canAddPromise ? .ivory : .quiet))
         }
         .textCase(nil)
         .padding(.horizontal, -4)
@@ -83,8 +84,8 @@ struct PromisesView: View {
 
     @ViewBuilder
     private var footer: some View {
-        if !store.ledger.canActivateAnother {
-            Text("Three promises can be active at a time. Pause or archive one to add another.")
+        if !store.canAddPromise {
+            Text("\(Copy.limitExplanation(limit: store.activeLimit).title) \(Copy.limitExplanation(limit: store.activeLimit).message)")
                 .oneType(.caption)
                 .foregroundStyle(palette.secondaryText)
         } else if store.ledger.listedPromises.isEmpty {
@@ -138,6 +139,7 @@ private struct PromiseRow: View {
 struct ArchivedPromisesView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.palette) private var palette
+    @State private var showLimit = false
 
     var body: some View {
         List {
@@ -153,10 +155,11 @@ struct ArchivedPromisesView: View {
                                 .foregroundStyle(palette.secondaryText)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Restore") { store.setStatus(.active, for: promise.id) }
+                        Button("Restore") {
+                            if store.canAddPromise { store.setStatus(.active, for: promise.id) } else { showLimit = true }
+                        }
                             .oneType(.labelEmphasis)
                             .buttonStyle(TintButtonStyle(color: Theme.apricot, pressedColor: Theme.ivory))
-                            .disabled(!store.ledger.canActivateAnother)
                             .frame(minWidth: Theme.minTarget, minHeight: Theme.minTarget)
                     }
                     .listRowBackground(Theme.surface)
@@ -170,6 +173,7 @@ struct ArchivedPromisesView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .screenBackground()
+        .limitExplanation(isPresented: $showLimit, limit: store.activeLimit)
         .navigationTitle("Archived")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Theme.canvas, for: .navigationBar)
@@ -196,6 +200,7 @@ struct PromiseEditor: View {
     @State private var draft = PromiseDraft()
     @State private var loaded = false
     @State private var confirmArchive = false
+    @State private var showLimit = false
 
     private var existing: Promise? {
         if case .edit(let promise) = mode { return store.ledger.promise(promise.id) }
@@ -229,9 +234,10 @@ struct PromiseEditor: View {
                     if let promise = existing {
                         VStack(spacing: 10) {
                             if promise.status == .paused {
-                                Button("Resume") { setStatus(.active) }
+                                Button("Resume") {
+                                    if store.canAddPromise { setStatus(.active) } else { showLimit = true }
+                                }
                                     .buttonStyle(PillButtonStyle(kind: .quiet))
-                                    .disabled(!store.ledger.canActivateAnother)
                             } else {
                                 Button("Pause") { setStatus(.paused) }
                                     .buttonStyle(PillButtonStyle(kind: .quiet))
@@ -273,6 +279,7 @@ struct PromiseEditor: View {
             }
         }
         .presentationBackground(Theme.canvas)
+        .limitExplanation(isPresented: $showLimit, limit: store.activeLimit)
         .interactiveDismissDisabled(isDirty)
         .onAppear {
             guard !loaded else { return }
@@ -311,5 +318,20 @@ struct PromiseEditor: View {
         guard let existing else { return }
         if isDirty, draft.isValid { save() }
         if store.setStatus(status, for: existing.id) { dismiss() }
+    }
+}
+
+extension View {
+    /// The calm note shown when someone tries to go past the active limit.
+    /// A design choice, not an error: no upgrade, no warning colour.
+    func limitExplanation(isPresented: Binding<Bool>, limit: Int) -> some View {
+        let copy = Copy.limitExplanation(limit: limit)
+        return alert(copy.title, isPresented: isPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(limit < Ledger.maxActiveExtended
+                 ? "\(copy.message) If you need more room, Settings can allow up to five."
+                 : copy.message)
+        }
     }
 }

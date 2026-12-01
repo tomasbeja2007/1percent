@@ -79,6 +79,12 @@ public enum Copy {
         return "A new year. Begin with something small."
     }
 
+    /// Shown when someone tries to add one more than the limit. Calm, never an error.
+    public static func limitExplanation(limit: Int) -> (title: String, message: String) {
+        let title = "\(numberWord(limit, capitalized: true)) active promises keeps the day clear."
+        return (title, "Archive one to add another.")
+    }
+
     public static func keptCount(_ n: Int) -> String {
         n == 1 ? "1 promise kept" : "\(n) promises kept"
     }

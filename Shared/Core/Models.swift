@@ -66,6 +66,8 @@ public struct Promise: Identifiable, Codable, Hashable, Sendable {
     public private(set) var terms: [PromiseTerm]
     public var reminder: ReminderTime?
     public var sortOrder: Int
+    /// Last local change, for last-write-wins sync. Nil in files from v1.
+    public var modifiedAt: Date?
 
     public init(
         id: UUID = UUID(),
@@ -142,15 +144,39 @@ public struct Completion: Identifiable, Codable, Hashable, Sendable {
         self.actionText = actionText
         self.recordedAt = recordedAt
     }
+
+    /// Stable identity for sync: one record per promise per local date.
+    public var recordKey: String { Completion.recordKey(promiseID: promiseID, day: day) }
+
+    public static func recordKey(promiseID: UUID, day: DayKey) -> String { "\(promiseID.uuidString)|\(day)" }
 }
 
+/// Settings belong to this device and are never synced.
 public struct AppSettings: Codable, Hashable, Sendable {
     public var haptics: Bool = true
     public var remindersEnabled: Bool = false
+    public var allowFiveActive: Bool = false
+    public var iCloudSync: Bool = false
+    public var liveActivity: Bool = true
 
-    public init(haptics: Bool = true, remindersEnabled: Bool = false) {
+    public init(haptics: Bool = true, remindersEnabled: Bool = false, allowFiveActive: Bool = false,
+                iCloudSync: Bool = false, liveActivity: Bool = true) {
         self.haptics = haptics
         self.remindersEnabled = remindersEnabled
+        self.allowFiveActive = allowFiveActive
+        self.iCloudSync = iCloudSync
+        self.liveActivity = liveActivity
+    }
+
+    private enum CodingKeys: String, CodingKey { case haptics, remindersEnabled, allowFiveActive, iCloudSync, liveActivity }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        haptics = try c.decodeIfPresent(Bool.self, forKey: .haptics) ?? true
+        remindersEnabled = try c.decodeIfPresent(Bool.self, forKey: .remindersEnabled) ?? false
+        allowFiveActive = try c.decodeIfPresent(Bool.self, forKey: .allowFiveActive) ?? false
+        iCloudSync = try c.decodeIfPresent(Bool.self, forKey: .iCloudSync) ?? false
+        liveActivity = try c.decodeIfPresent(Bool.self, forKey: .liveActivity) ?? true
     }
 }
 

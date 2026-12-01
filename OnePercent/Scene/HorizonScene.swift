@@ -14,47 +14,6 @@ struct HorizonPose: Equatable {
     var warmth: Double { neutral ? 0.18 : fraction }
 }
 
-/// Shared geometry for every layer, so the camera, ridge masks and sun stay
-/// registered across frames.
-struct HorizonGeometry {
-    let size: CGSize
-
-    var radius: CGFloat { CGFloat(SunMath.radius(forSceneHeight: Double(size.height))) }
-    var sunX: CGFloat { size.width * CGFloat(SunMath.anchorX) }
-    var ridgeY: CGFloat { nearRidge(atUnit: SunMath.anchorX) * size.height }
-
-    func sunCenter(fraction: Double) -> CGPoint {
-        CGPoint(x: sunX, y: ridgeY + CGFloat(SunMath.centerOffset(fraction: fraction, radius: Double(radius))))
-    }
-
-    /// Foreground ridge height (fraction of scene height) at unit x.
-    func nearRidge(atUnit x: Double) -> CGFloat {
-        let t = 2 * Double.pi
-        return CGFloat(0.745 + 0.040 * sin(t * (1.05 * x + 0.18)) + 0.020 * sin(t * (2.6 * x + 0.42)) + 0.007 * sin(t * (6.1 * x + 0.10)))
-    }
-
-    func farRidge(atUnit x: Double) -> CGFloat {
-        let t = 2 * Double.pi
-        return CGFloat(0.700 + 0.055 * sin(t * (0.8 * x + 0.55)) + 0.016 * sin(t * (2.3 * x + 0.05)))
-    }
-
-    func ridgePath(_ height: (Double) -> CGFloat, closed: Bool) -> Path {
-        var path = Path()
-        let steps = max(24, Int(size.width / 3))
-        for i in 0...steps {
-            let u = Double(i) / Double(steps)
-            let point = CGPoint(x: CGFloat(u) * size.width, y: height(u) * size.height)
-            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        if closed {
-            path.addLine(to: CGPoint(x: size.width, y: size.height))
-            path.addLine(to: CGPoint(x: 0, y: size.height))
-            path.closeSubpath()
-        }
-        return path
-    }
-}
-
 /// The living centrepiece: a low sun over an open horizon. Built from a few
 /// independent layers so completion can move the sun and change the light
 /// separately. Static layers never redraw; nothing animates once settled.
@@ -67,6 +26,11 @@ struct HorizonScene: View {
             let warmth = pose.warmth
             ZStack {
                 SkyLayer(geometry: geometry)
+                // Before anything is kept the sky is a little deeper; the
+                // hush lifts as the sun rises.
+                Theme.skyTop.opacity(0.35 * (1 - warmth))
+                SkyWarmthLayer(geometry: geometry)
+                    .opacity(warmth)
                 LightLayer(geometry: geometry, fraction: pose.fraction, warmth: warmth, neutral: pose.neutral)
                 FarRidgeLayer(geometry: geometry)
                 FarRidgeWarmth(geometry: geometry)
@@ -142,10 +106,18 @@ private struct LightLayer: View {
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: bandOpacity), center: .zero, startRadius: 0, endRadius: bandRadius)
             )
 
+            // Wide, soft bloom that grows with the sun. Contained in the scene.
+            let bloomRadius = size.width * CGFloat(0.22 + 0.20 * warmth) * 2
+            let bloomPeak = 0.04 + 0.18 * warmth
+            context.fill(
+                Path(ellipseIn: CGRect(x: center.x - bloomRadius, y: center.y - bloomRadius, width: bloomRadius * 2, height: bloomRadius * 2)),
+                with: .radialGradient(Self.gaussian(Theme.apricot, peak: bloomPeak), center: center, startRadius: 0, endRadius: bloomRadius)
+            )
+
             // Glow around the disk. Lives in the sky layer only, behind the
             // ridges, so text and controls keep their contrast.
             let glowRadius = r * 3.2 * 2
-            let glowPeak = 0.18 + 0.32 * warmth
+            let glowPeak = 0.14 + 0.38 * warmth
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - glowRadius, y: center.y - glowRadius, width: glowRadius * 2, height: glowRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: glowPeak), center: center, startRadius: 0, endRadius: glowRadius)
@@ -162,6 +134,33 @@ private struct LightLayer: View {
             .init(color: color.opacity(peak * 0.105), location: 0.75),
             .init(color: color.opacity(0), location: 1),
         ])
+    }
+}
+
+/// Warm light rising from the horizon into the sky. Drawn at full strength;
+/// the scene scales it with the day's warmth.
+private struct SkyWarmthLayer: View {
+    let geometry: HorizonGeometry
+
+    var body: some View {
+        Canvas { context, size in
+            let warm = Color(hex: 0x9F7B5B)
+            let top = geometry.ridgeY * 0.05
+            context.fill(
+                Path(CGRect(x: 0, y: 0, width: size.width, height: geometry.ridgeY + 2)),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: warm.opacity(0), location: 0),
+                        .init(color: warm.opacity(0.26 * 0.10), location: 0.35),
+                        .init(color: warm.opacity(0.26 * 0.33), location: 0.6),
+                        .init(color: warm.opacity(0.26 * 0.70), location: 0.85),
+                        .init(color: warm.opacity(0.26), location: 1),
+                    ]),
+                    startPoint: CGPoint(x: 0, y: top),
+                    endPoint: CGPoint(x: 0, y: geometry.ridgeY)
+                )
+            )
+        }
     }
 }
 

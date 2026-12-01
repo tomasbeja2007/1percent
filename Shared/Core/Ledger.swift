@@ -31,8 +31,11 @@ public struct DayStatus: Equatable, Sendable {
 /// The whole persisted state of the app. A value type, so every operation can
 /// be tried on a copy and only committed once it has been saved.
 public struct Ledger: Codable, Equatable, Sendable {
+    /// Default limit. Intentional: three keeps the day clear.
     public static let maxActive = 3
-    public static let currentSchema = 1
+    /// Optional limit when "Allow up to five active promises" is on.
+    public static let maxActiveExtended = 5
+    public static let currentSchema = 2
 
     public var schema: Int = Ledger.currentSchema
     public var onboarded: Bool = false
@@ -44,8 +47,29 @@ public struct Ledger: Codable, Equatable, Sendable {
     /// Awards whose detail has been opened at least once (reveal already played).
     public var revealedAwards: Set<AwardID> = []
     public var settings = AppSettings()
+    /// Removed completions by record key, with the time they were removed.
+    /// Lets sync tell "never recorded" from "recorded, then undone".
+    public var removedCompletions: [String: Date] = [:]
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case schema, onboarded, promises, completions, awards, announcedAwards, revealedAwards, settings, removedCompletions
+    }
+
+    /// Tolerant decoding: fields added in later versions fall back to defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schema = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
+        onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
+        promises = try c.decodeIfPresent([Promise].self, forKey: .promises) ?? []
+        completions = try c.decodeIfPresent([Completion].self, forKey: .completions) ?? []
+        awards = try c.decodeIfPresent([AwardRecord].self, forKey: .awards) ?? []
+        announcedAwards = try c.decodeIfPresent(Set<AwardID>.self, forKey: .announcedAwards) ?? []
+        revealedAwards = try c.decodeIfPresent(Set<AwardID>.self, forKey: .revealedAwards) ?? []
+        settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
+        removedCompletions = try c.decodeIfPresent([String: Date].self, forKey: .removedCompletions) ?? [:]
+    }
 
     // MARK: Queries
 
@@ -64,7 +88,9 @@ public struct Ledger: Codable, Equatable, Sendable {
         promises.filter { $0.status == .archived }.sorted { $0.sortOrder < $1.sortOrder }
     }
 
-    public var canActivateAnother: Bool { activePromises.count < Ledger.maxActive }
+    public var activeLimit: Int { settings.allowFiveActive ? Ledger.maxActiveExtended : Ledger.maxActive }
+
+    public var canActivateAnother: Bool { activePromises.count < activeLimit }
 
     public func scheduledPromises(on day: DayKey) -> [Promise] {
         promises.filter { $0.isScheduled(on: day) }.sorted { $0.sortOrder < $1.sortOrder }
@@ -121,16 +147,18 @@ public struct Ledger: Codable, Equatable, Sendable {
         schedule: Schedule,
         reminder: ReminderTime?,
         on day: DayKey,
+        at instant: Date = Date(),
         id: UUID = UUID()
     ) throws -> Promise {
         let full = full.trimmed, tiny = tiny.trimmed
         guard !full.isEmpty, !tiny.isEmpty else { throw LedgerError.emptyText }
         guard canActivateAnother else { throw LedgerError.tooManyActive }
         let order = (promises.map(\.sortOrder).max() ?? -1) + 1
-        let promise = Promise(
+        var promise = Promise(
             id: id, createdDay: day, identity: identity.trimmed, full: full, tiny: tiny,
             schedule: schedule, reminder: reminder, sortOrder: order
         )
+        promise.modifiedAt = instant
         promises.append(promise)
         return promise
     }
@@ -142,7 +170,8 @@ public struct Ledger: Codable, Equatable, Sendable {
         tiny: String,
         schedule: Schedule,
         reminder: ReminderTime?,
-        on day: DayKey
+        on day: DayKey,
+        at instant: Date = Date()
     ) throws {
         let full = full.trimmed, tiny = tiny.trimmed
         guard !full.isEmpty, !tiny.isEmpty else { throw LedgerError.emptyText }
@@ -154,9 +183,10 @@ public struct Ledger: Codable, Equatable, Sendable {
             term.schedule = schedule
         }
         promises[index].reminder = reminder
+        promises[index].modifiedAt = instant
     }
 
-    public mutating func setStatus(_ status: PromiseStatus, for id: UUID, on day: DayKey) throws {
+    public mutating func setStatus(_ status: PromiseStatus, for id: UUID, on day: DayKey, at instant: Date = Date()) throws {
         guard let index = promises.firstIndex(where: { $0.id == id }) else { throw LedgerError.unknownPromise }
         if status == .active, promises[index].status != .active, !canActivateAnother {
             throw LedgerError.tooManyActive
@@ -166,17 +196,21 @@ public struct Ledger: Codable, Equatable, Sendable {
             // Archived promises leave the user's ordered list; restoring puts them at the end.
             promises[index].sortOrder = (promises.map(\.sortOrder).max() ?? 0) + 1
         }
+        promises[index].modifiedAt = instant
     }
 
     /// Reorders the listed (non-archived) promises.
-    public mutating func moveListed(fromOffsets source: IndexSet, toOffset destination: Int) {
+    public mutating func moveListed(fromOffsets source: IndexSet, toOffset destination: Int, at instant: Date = Date()) {
         var ids = listedPromises.map(\.id)
         let moving = source.sorted().map { ids[$0] }
         let insertion = destination - source.filter { $0 < destination }.count
         ids.removeAll { moving.contains($0) }
         ids.insert(contentsOf: moving, at: max(0, min(insertion, ids.count)))
         for (order, id) in ids.enumerated() {
-            if let index = promises.firstIndex(where: { $0.id == id }) { promises[index].sortOrder = order }
+            if let index = promises.firstIndex(where: { $0.id == id }), promises[index].sortOrder != order {
+                promises[index].sortOrder = order
+                promises[index].modifiedAt = instant
+            }
         }
     }
 
@@ -191,14 +225,18 @@ public struct Ledger: Codable, Equatable, Sendable {
         let text = variant == .full ? term.full : term.tiny
         let completion = Completion(id: id, promiseID: promiseID, day: day, variant: variant, actionText: text, recordedAt: instant)
         completions.append(completion)
+        removedCompletions[completion.recordKey] = nil
         return completion
     }
 
     /// Removes a completion. Returns it if something was removed.
     @discardableResult
-    public mutating func removeCompletion(_ completionID: UUID) -> Completion? {
+    public mutating func removeCompletion(_ completionID: UUID, at instant: Date = Date()) -> Completion? {
         guard let index = completions.firstIndex(where: { $0.id == completionID }) else { return nil }
-        return completions.remove(at: index)
+        let removed = completions.remove(at: index)
+        // Never let the tombstone predate the record it removes.
+        removedCompletions[removed.recordKey] = max(instant, removed.recordedAt.addingTimeInterval(0.001))
+        return removed
     }
 
     // MARK: Awards

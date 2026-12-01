@@ -8,7 +8,7 @@ A native SwiftUI iPhone app (iOS 17+). The user chooses who they want to become,
 
 1. Open **`OnePercent.xcodeproj`** in **Xcode 16 or later** (double-click it, or *File → Open…* and pick the `.xcodeproj` itself, not the folder). The project uses Xcode 16's synchronized folders, so every file under `OnePercent/` is part of the app target automatically.
 2. Choose the **OnePercent** scheme and an iPhone simulator, then press Run.
-3. To run on a device, pick your team under *Signing & Capabilities*. The bundle ID is `app.onepercent.OnePercent`; change it if needed.
+3. To run on a device, pick your team under *Signing & Capabilities* for **both** targets (OnePercent and OnePercentWidgets). Bundle IDs are `com.onepercent.app` and `com.onepercent.app.widget`.
 
 ### Starting from a known state (Debug builds)
 
@@ -27,7 +27,7 @@ In a Debug build, **Settings → Development** shows still renders of the five s
 
 ## Core logic tests (no Xcode needed)
 
-The model layer in `OnePercent/Core` uses only Foundation. `CoreTests/` wraps it in a small Swift package, linked to the app's own files, so it builds and tests anywhere:
+The model layer in `Shared/Core` uses only Foundation. `CoreTests/` wraps it in a small Swift package, linked to the app's own files, so it builds and tests anywhere:
 
 ```bash
 cd CoreTests
@@ -37,7 +37,7 @@ cd CoreTests
 swift test
 ```
 
-The 27 tests cover:
+The 37 tests cover:
 
 - local dates across DST and month and year boundaries
 - recording a promise once per scheduled day
@@ -47,17 +47,56 @@ The 27 tests cover:
 - Today's wording
 - the Progress observation
 - the sunrise timing: it passes through every storyboard pose, never reverses or overshoots, and retargets from the pose currently on screen
+- the three/five promise limit and reading older save files
+- sync merge: devices converge, the last write wins, Undo syncs, settings stay local
+- the sync key encoding and backup round-trips
+- the widget snapshot
+
+## Widgets, Live Activity, sync
+
+- **Widgets** (extension `com.onepercent.app.widget`) come in three Home Screen sizes:
+  - Small: date, first promise and its mark.
+  - Medium: up to three promises with open, tiny or full, and the reminder time as a quiet "when" cue.
+  - Large: a mini horizon plus the list.
+
+  There are also Lock Screen circular (sun glyph), rectangular and inline ("One Percent · 1 of 2") widgets. Widgets only read a snapshot the app writes to the App Group after every change. The timeline turns over at each midnight by itself. There are no buttons: keeping a promise happens in the app.
+- **Live Activity and Dynamic Island** start when the app opens on a day with open promises.
+  - Compact view: sun and the number still open. Minimal view: sun only. Expanded view: the promises plus a horizon line that rises as they're kept.
+  - It updates silently on every change and ends when the day is resolved or the date changes. No timers, no alerts.
+  - Settings → *Today on the Lock Screen* turns it off.
+- **Deep link**: `onepercent://today`.
+- **iCloud sync** is off by default. Settings → *Sync with iCloud* uses `NSUbiquitousKeyValueStore` with the user's own iCloud account. Records are stored as promises, months of completions (with tombstones, so an Undo syncs too) and award state. On conflict the last write wins per record, by stable ID. Device settings never sync. Awards that arrive by sync don't announce.
+- **Backup**: Settings → *Export backup* / *Import backup* writes or reads one JSON file. Import uses the same merge, so it never wipes anything.
+- **Promise limit**: three active promises by default. Trying to add a fourth shows a calm note ("Three active promises keeps the day clear. Archive one to add another."). Settings can allow five.
+
+### Entitlements and IDs
+
+| What | Value |
+|---|---|
+| App Group (app + widget) | `group.com.onepercent.app` |
+| iCloud key-value store (app) | `com.apple.developer.ubiquity-kvstore-identifier = $(TeamIdentifierPrefix)$(CFBundleIdentifier)` |
+| CloudKit container, reserved for a future move to CloudKit | `iCloud.com.onepercent.app` (not used yet) |
+| Live Activities | `NSSupportsLiveActivities` in `Config/Info.plist` |
+
+The simulator needs nothing extra. **On a physical iPhone, iCloud and App Groups need a paid Apple Developer membership.** With a free account, delete the `ubiquity-kvstore-identifier` line from `Config/OnePercent.entitlements` to install. Sync then stays unavailable, and everything else works.
+
+Not built: "rest days" and "notes". The new prompts mention them as if they already existed, but the original brief didn't include them.
 
 ## Layout
 
 ```
+Shared/          Compiled into the app AND the widget extension
+  Core/          Foundation-only model, sync merge, widget snapshot (tested by CoreTests)
+  Design/        Tokens and type, horizon geometry, sun glyphs
+  Widget/        App Group snapshot store
+  LiveActivity/  ActivityKit attributes
+OnePercentWidgets/  Widget extension: Home/Lock Screen widgets, Live Activity UI
 OnePercent/
   App/           App entry, root, custom tab bar
-  Core/          Foundation-only model (also the OnePercentCore package)
-  Design/        Tokens (charcoal → warm charcoal → apricot), type, cards, buttons
+  Design/        Cards, buttons, formatters
   Scene/         Horizon layers and the time-sampled sunrise driver
   Store/         AppStore (save-then-show, retry on write failure), Debug seeds
-  Services/      Clock, haptics, local reminders, VoiceOver announcements
+  Services/      Clock, haptics, reminders, VoiceOver, widgets/Live Activity/iCloud bridges
   Today/  Onboarding/  ProgressTab/  Promises/  Achievements/  Settings/
   Assets.xcassets
 Tools/                   cutout_awards.py cleans award renders; export_catalog.py installs art
@@ -104,11 +143,11 @@ python3 Tools/export_catalog.py /tmp/cut <new_art_dir>
 
 **Verified here (Linux, Swift 6.0.3):**
 - The Core package builds.
-- All 27 Core tests pass.
+- All 37 Core tests pass.
 - The horizon composition was prototyped from the same geometry, and the four poses (before any promise, half, all kept, nothing scheduled) were checked as images.
 - The award cutouts were checked on ivory and charcoal.
 
-**Not verified:** this environment has no Xcode or iOS simulator, so the SwiftUI layer **has not been compiled or run yet**. It was written against iOS 17 APIs and reviewed by hand. The first Xcode build may surface small compile errors. Please send them over and they'll be fixed.
+**Not verified:** this environment has no Xcode or iOS simulator, so the SwiftUI layer, the widget extension and the Live Activity **have not been compiled or run yet**. On a real iPhone, check whether the sunrise's light change reads clearly between 0 and all kept; the simulator can hide it. It was written against iOS 17 APIs and reviewed by hand. The first Xcode build may surface small compile errors. Please send them over and they'll be fixed.
 
 The brief's simulator checks are all still to do:
 - Today untouched, halfway through the day, and all done
