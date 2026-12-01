@@ -2,7 +2,8 @@ import SwiftUI
 
 // MARK: Surfaces
 
-/// A dark, matte card with weight and a quiet edge.
+/// Smoked glass over warm charcoal: a dark card with soft internal depth,
+/// a quiet edge and a restrained copper line along the top.
 struct CardSurface: ViewModifier {
     @Environment(\.palette) private var palette
     var fill: Color = Theme.surface
@@ -13,18 +14,24 @@ struct CardSurface: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                shape
                     .fill(fill)
-                    .overlay(alignment: .top) {
-                        // A faint top light, like a studio key on stone.
-                        RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                            .fill(LinearGradient(colors: [Color.white.opacity(0.025), .clear], startPoint: .top, endPoint: .center))
-                    }
                     .overlay {
-                        RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                            .strokeBorder(palette.edge, lineWidth: 1)
+                        // Warm charcoal glowing up from beneath the glass.
+                        shape.fill(LinearGradient(
+                            colors: [Color.white.opacity(0.03), Theme.warmCharcoal.opacity(0.0), Theme.warmCharcoal.opacity(0.35)],
+                            startPoint: .top, endPoint: .bottom
+                        ))
                     }
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 6)
+                    .overlay { shape.strokeBorder(palette.edge, lineWidth: 1) }
+                    .overlay {
+                        shape.strokeBorder(
+                            LinearGradient(colors: [palette.copperLine, .clear], startPoint: .top, endPoint: .center),
+                            lineWidth: 0.75
+                        )
+                    }
+                    .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
             }
     }
 }

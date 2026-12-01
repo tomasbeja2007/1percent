@@ -85,26 +85,36 @@ struct HorizonScene: View {
 
 // MARK: Layers
 
-private struct SkyLayer: View, Equatable {
+/// The supplied atmosphere plate, anchored to the bottom so its warm band
+/// meets the ridges. Falls back to the palette if the asset is missing.
+private struct SkyLayer: View {
     let geometry: HorizonGeometry
-    static func == (a: Self, b: Self) -> Bool { a.geometry.size == b.geometry.size }
 
     var body: some View {
-        Canvas { context, size in
-            let rect = CGRect(origin: .zero, size: size)
-            let lowSky = Color(hex: 0x4A4266)
-            context.fill(Path(rect), with: .linearGradient(
-                Gradient(stops: [
+        ZStack {
+            LinearGradient(
+                stops: [
                     .init(color: Theme.skyTop, location: 0),
-                    .init(color: Color(hex: 0x1A1730), location: 0.30),
-                    .init(color: Theme.indigo, location: 0.55),
-                    .init(color: lowSky, location: 0.80),
-                    .init(color: lowSky, location: 1),
-                ]),
-                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-            ))
+                    .init(color: Theme.charcoal, location: 0.45),
+                    .init(color: Theme.warmCharcoal, location: 0.85),
+                    .init(color: Theme.warmCharcoal, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            if SkyPlate.available {
+                Image(SkyPlate.name)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
+                    .clipped()
+            }
         }
     }
+}
+
+enum SkyPlate {
+    static let name = "horizon-atmosphere"
+    static let available = UIImage(named: name) != nil
 }
 
 private struct LightLayer: View {

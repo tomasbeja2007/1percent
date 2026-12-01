@@ -9,19 +9,22 @@ enum Theme {
     static let elevated = Color(hex: 0x1C1C24)
     static let ivory = Color(hex: 0xF6F2EA)
     static let lavender = Color(hex: 0xA8A6B2)
-    static let indigo = Color(hex: 0x2B2747)
-    static let violet = Color(hex: 0x73658D)
+    /// Light ramp (brief v2): deep charcoal → warm charcoal → sunrise apricot.
+    static let charcoal = Color(hex: 0x1A1A1F)
+    static let warmCharcoal = Color(hex: 0x2A2520)
+    /// Restrained copper hairlines on smoked-glass surfaces.
+    static let copper = Color(hex: 0xB97A4E)
     static let apricot = Color(hex: 0xFFC18B)
     static let apricotDeep = Color(hex: 0xF2A36F)
     static let sunCore = Color(hex: 0xFFE0BC)
-    static let skyTop = Color(hex: 0x0D0C15)
-    static let ridgeNear = Color(hex: 0x0B0A10)
-    static let ridgeFar = Color(hex: 0x1A1729)
-    static let muted = Color(hex: 0x2C2A36)
+    static let skyTop = Color(hex: 0x0E0E11)
+    static let ridgeNear = Color(hex: 0x0C0B0D)
+    static let ridgeFar = Color(hex: 0x1F1C1E)
+    static let muted = Color(hex: 0x2A2724)
     static let danger = Color(hex: 0xE58A7B)
 
     /// Text and controls drawn on apricot.
-    static let onApricot = Color(hex: 0x1A1420)
+    static let onApricot = Color(hex: 0x1C1612)
 
     // MARK: Geometry
 
@@ -53,6 +56,8 @@ struct Palette {
 
     var secondaryText: Color { contrast == .increased ? Color(hex: 0xD2D0DA) : Theme.lavender }
     var edge: Color { Color.white.opacity(contrast == .increased ? 0.22 : 0.08) }
+    /// Copper hairline used sparingly where a surface needs definition.
+    var copperLine: Color { Theme.copper.opacity(contrast == .increased ? 0.7 : 0.28) }
     var separator: Color { Color.white.opacity(contrast == .increased ? 0.20 : 0.07) }
     var controlStroke: Color { contrast == .increased ? Theme.ivory : Theme.lavender.opacity(0.7) }
 }
