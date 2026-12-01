@@ -2,15 +2,14 @@ import SwiftUI
 
 // MARK: Surfaces
 
-/// A card is a surface shift: #15151B on the #09090C canvas. Depth comes
-/// from that step, not from shadows or gradients. A 1 pt edge appears only
-/// where a card must separate from the horizon, or with Increase Contrast.
+/// A card is a lighter surface with a faint 1 pt edge, so it never sinks
+/// into the black. No shadows, no gradients.
 struct CardSurface: ViewModifier {
     @Environment(\.palette) private var palette
     @Environment(\.colorSchemeContrast) private var contrast
-    var fill: Color = Theme.surface
+    var fill: Color = Theme.card
     var padding: CGFloat = Theme.cardPadding
-    var edge: Bool = false
+    var edge: Bool = true
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
@@ -30,7 +29,7 @@ struct CardSurface: ViewModifier {
 }
 
 extension View {
-    func card(fill: Color = Theme.surface, padding: CGFloat = Theme.cardPadding, edge: Bool = false) -> some View {
+    func card(fill: Color = Theme.card, padding: CGFloat = Theme.cardPadding, edge: Bool = true) -> some View {
         modifier(CardSurface(fill: fill, padding: padding, edge: edge))
     }
 
@@ -48,9 +47,11 @@ extension View {
 
 // MARK: Buttons
 
-/// Large primary pill. Presses to 0.98 over ~70 ms, releases over ~110 ms,
-/// and only acts on release inside the target.
+/// Large pill. Primary actions are apricot; everything else is a dark raised
+/// button. No cream or white fills. Presses to 0.98 over ~70 ms, releases
+/// over ~110 ms, and only acts on release inside the target.
 struct PillButtonStyle: ButtonStyle {
+    /// `.ivory` is kept as a name for "primary" and renders apricot.
     enum Kind { case ivory, apricot, quiet }
     var kind: Kind = .ivory
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,7 +68,7 @@ struct PillButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Capsule().fill(background))
             .overlay {
-                if kind == .quiet { Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
+                if kind == .quiet { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1) }
             }
             .opacity(isEnabled ? (pressed ? 0.88 : 1) : 0.45)
             .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
@@ -84,9 +85,8 @@ struct PillButtonStyle: ButtonStyle {
 
     private var background: Color {
         switch kind {
-        case .ivory: return Theme.ivory
-        case .apricot: return Theme.apricot
-        case .quiet: return Theme.elevated
+        case .ivory, .apricot: return Theme.apricot
+        case .quiet: return Theme.raised
         }
     }
 }

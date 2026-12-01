@@ -7,6 +7,10 @@ enum Theme {
     static let canvas = Color(hex: 0x09090C)
     static let surface = Color(hex: 0x15151B)
     static let elevated = Color(hex: 0x1C1C24)
+    /// Cards: lifted clearly off the canvas (and off sheets) with a faint edge.
+    static let card = Color(hex: 0x1F1F27)
+    /// Secondary buttons: a dark raised surface.
+    static let raised = Color(hex: 0x2A2A33)
     static let ivory = Color(hex: 0xF6F2EA)
     static let lavender = Color(hex: 0xA8A6B2)
     /// Light ramp (brief v2): deep charcoal → warm charcoal → sunrise apricot.
@@ -16,10 +20,10 @@ enum Theme {
     static let copper = Color(hex: 0xB97A4E)
     static let apricot = Color(hex: 0xFFC18B)
     static let apricotDeep = Color(hex: 0xF2A36F)
-    static let sunCore = Color(hex: 0xFFE0BC)
+    static let sunCore = Color(hex: 0xFFE6C8)
     static let skyTop = Color(hex: 0x0E0E11)
-    static let ridgeNear = Color(hex: 0x0C0B0D)
-    static let ridgeFar = Color(hex: 0x1F1C1E)
+    static let ridgeNear = Color(hex: 0x121114)
+    static let ridgeFar = Color(hex: 0x2B2723)
     static let muted = Color(hex: 0x2A2724)
     static let danger = Color(hex: 0xE58A7B)
 
@@ -29,7 +33,7 @@ enum Theme {
     // MARK: Geometry
 
     static let sideMargin: CGFloat = 20
-    static let sectionSpacing: CGFloat = 28
+    static let sectionSpacing: CGFloat = 20
     static let cardSpacing: CGFloat = 12
     static let cardPadding: CGFloat = 17
     static let cardRadius: CGFloat = 24
@@ -85,7 +89,7 @@ struct Palette {
     let contrast: ColorSchemeContrast
 
     var secondaryText: Color { contrast == .increased ? Color(hex: 0xD2D0DA) : Theme.lavender }
-    var edge: Color { Color.white.opacity(contrast == .increased ? 0.22 : 0.08) }
+    var edge: Color { Color.white.opacity(contrast == .increased ? 0.24 : 0.09) }
     /// Copper hairline used sparingly where a surface needs definition.
     var copperLine: Color { Theme.copper.opacity(contrast == .increased ? 0.7 : 0.28) }
     var separator: Color { Color.white.opacity(contrast == .increased ? 0.20 : 0.07) }

@@ -24,21 +24,22 @@ struct HorizonScene: View {
         GeometryReader { proxy in
             let geometry = HorizonGeometry(size: proxy.size)
             let warmth = pose.warmth
+            let light = SunMath.light(fraction: warmth)
             ZStack {
                 SkyLayer(geometry: geometry)
-                // Before anything is kept the sky is a little deeper; the
+                // Before anything is kept the sky is a touch deeper; the
                 // hush lifts as the sun rises.
-                Theme.skyTop.opacity(0.35 * (1 - warmth))
+                Theme.skyTop.opacity(0.15 * (1 - warmth))
                 SkyWarmthLayer(geometry: geometry)
-                    .opacity(warmth)
+                    .opacity(light)
                 LightLayer(geometry: geometry, fraction: pose.fraction, warmth: warmth, neutral: pose.neutral)
                 FarRidgeLayer(geometry: geometry)
                 FarRidgeWarmth(geometry: geometry)
-                    .opacity(0.3 + 0.7 * warmth)
+                    .opacity(light)
                 SunLayer(geometry: geometry, fraction: pose.fraction)
                 NearRidgeLayer(geometry: geometry)
                 RimLightLayer(geometry: geometry)
-                    .opacity(0.22 + 0.78 * warmth)
+                    .opacity(0.35 + 0.65 * light)
                 GrainLayer()
             }
         }
@@ -69,6 +70,7 @@ private struct SkyLayer: View {
                 Image(SkyPlate.name)
                     .resizable()
                     .scaledToFill()
+                    .brightness(0.04)
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
                     .clipped()
             }
@@ -93,10 +95,11 @@ private struct LightLayer: View {
             let ridgeY = geometry.ridgeY
             let center = geometry.sunCenter(fraction: fraction)
 
+            let light = SunMath.light(fraction: warmth)
             // Warm band along the horizon, widening as the sun rises.
             let bandOpacity = SunMath.bandOpacity(fraction: warmth) * (neutral ? 0.6 : 1)
-            let halfWidth = CGFloat(SunMath.bandWidth(fraction: warmth)) * size.width * 0.5
-            let halfHeight = (26 + 22 * CGFloat(warmth)) * size.height / 220
+            let halfWidth = CGFloat(SunMath.bandWidth(fraction: light)) * size.width * 0.5
+            let halfHeight = (30 + 30 * CGFloat(light)) * size.height / 340
             var band = context
             band.translateBy(x: geometry.sunX, y: ridgeY - 4)
             band.scaleBy(x: halfWidth / halfHeight, y: 1)
@@ -107,8 +110,8 @@ private struct LightLayer: View {
             )
 
             // Wide, soft bloom that grows with the sun. Contained in the scene.
-            let bloomRadius = size.width * CGFloat(0.22 + 0.20 * warmth) * 2
-            let bloomPeak = 0.04 + 0.18 * warmth
+            let bloomRadius = size.width * CGFloat(0.22 + 0.20 * light) * 2
+            let bloomPeak = 0.05 + 0.20 * light
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - bloomRadius, y: center.y - bloomRadius, width: bloomRadius * 2, height: bloomRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: bloomPeak), center: center, startRadius: 0, endRadius: bloomRadius)
@@ -116,8 +119,8 @@ private struct LightLayer: View {
 
             // Glow around the disk. Lives in the sky layer only, behind the
             // ridges, so text and controls keep their contrast.
-            let glowRadius = r * 3.2 * 2
-            let glowPeak = 0.14 + 0.50 * warmth
+            let glowRadius = r * 3.0 * 2
+            let glowPeak = 0.18 + 0.46 * light
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - glowRadius, y: center.y - glowRadius, width: glowRadius * 2, height: glowRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: glowPeak), center: center, startRadius: 0, endRadius: glowRadius)
@@ -151,10 +154,10 @@ private struct SkyWarmthLayer: View {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: warm.opacity(0), location: 0),
-                        .init(color: warm.opacity(0.26 * 0.10), location: 0.35),
-                        .init(color: warm.opacity(0.26 * 0.33), location: 0.6),
-                        .init(color: warm.opacity(0.26 * 0.70), location: 0.85),
-                        .init(color: warm.opacity(0.26), location: 1),
+                        .init(color: warm.opacity(0.30 * 0.10), location: 0.35),
+                        .init(color: warm.opacity(0.30 * 0.33), location: 0.6),
+                        .init(color: warm.opacity(0.30 * 0.70), location: 0.85),
+                        .init(color: warm.opacity(0.30), location: 1),
                     ]),
                     startPoint: CGPoint(x: 0, y: top),
                     endPoint: CGPoint(x: 0, y: geometry.ridgeY)
@@ -183,7 +186,7 @@ private struct FarRidgeWarmth: View {
             context.fill(
                 geometry.ridgePath({ geometry.farRidge(atUnit: $0) }, closed: true),
                 with: .radialGradient(
-                    Gradient(colors: [Theme.apricot.opacity(0.13), Theme.apricot.opacity(0)]),
+                    Gradient(colors: [Theme.apricot.opacity(0.16), Theme.apricot.opacity(0)]),
                     center: CGPoint(x: geometry.sunX, y: geometry.ridgeY),
                     startRadius: 0, endRadius: size.width * 0.42
                 )
@@ -227,7 +230,7 @@ private struct NearRidgeLayer: View {
                 endPoint: CGPoint(x: 0, y: size.height)
             ))
             // The hero fades into the canvas at the bottom.
-            let fadeTop = size.height * 0.88
+            let fadeTop = size.height * 0.90
             context.fill(
                 Path(CGRect(x: 0, y: fadeTop, width: size.width, height: size.height - fadeTop)),
                 with: .linearGradient(Gradient(colors: [Theme.canvas.opacity(0), Theme.canvas]),
@@ -294,9 +297,10 @@ enum GrainTile {
     }()
 }
 
-/// Height of the hero: ~220 pt on regular phones, shorter on compact ones.
+/// The hero is roughly the top 40% of the screen; a little less on compact
+/// phones so the first promise and both completion paths stay in view.
 struct HeroHeight {
     static func value(forScreenHeight height: CGFloat) -> CGFloat {
-        height < 700 ? 176 : (height > 900 ? 236 : 220)
+        (height * (height < 700 ? 0.36 : 0.40)).rounded()
     }
 }

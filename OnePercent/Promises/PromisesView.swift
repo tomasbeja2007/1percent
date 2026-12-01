@@ -4,47 +4,94 @@ import SwiftUI
 struct PromisesView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var editing: Promise?
     @State private var adding = false
-    @State private var editMode: EditMode = .inactive
+    @State private var reordering = false
     @State private var showLimit = false
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ForEach(store.ledger.listedPromises) { promise in
-                        Button { editing = promise } label: { PromiseRow(promise: promise) }
-                            .buttonStyle(CardRowButtonStyle())
-                            .listRowBackground(Theme.surface)
-                            .listRowSeparatorTint(palette.separator)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.cardSpacing) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Promises")
+                            .oneType(.screenTitle)
+                            .foregroundStyle(Theme.ivory)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if store.ledger.listedPromises.count > 1 {
+                            Button(reordering ? "Done" : "Reorder") {
+                                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { reordering.toggle() }
+                            }
+                            .oneType(.labelEmphasis)
+                            .buttonStyle(TintButtonStyle(color: Theme.apricot))
+                            .frame(minHeight: Theme.minTarget)
+                        }
                     }
-                    .onMove { store.movePromises(fromOffsets: $0, toOffset: $1) }
-                } header: {
-                    header
-                } footer: {
-                    footer
-                }
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
 
-                if !store.ledger.archivedPromises.isEmpty {
-                    Section {
+                    let listed = store.ledger.listedPromises
+                    ForEach(Array(listed.enumerated()), id: \.element.id) { index, promise in
+                        PromiseRow(
+                            promise: promise,
+                            reordering: reordering,
+                            canMoveUp: index > 0,
+                            canMoveDown: index < listed.count - 1,
+                            open: { editing = promise },
+                            moveUp: { move(from: index, to: index - 1) },
+                            moveDown: { move(from: index, to: index + 2) }
+                        )
+                    }
+
+                    Button {
+                        if store.canAddPromise { adding = true } else { showLimit = true }
+                    } label: {
+                        Label("Add promise", systemImage: "plus")
+                    }
+                    .buttonStyle(PillButtonStyle(kind: listed.isEmpty ? .apricot : .quiet))
+                    .padding(.top, 4)
+
+                    if !store.canAddPromise {
+                        Text("\(Copy.limitExplanation(limit: store.activeLimit).title) \(Copy.limitExplanation(limit: store.activeLimit).message)")
+                            .oneType(.caption)
+                            .foregroundStyle(palette.secondaryText)
+                    } else if listed.isEmpty {
+                        Text("Start with one small thing.")
+                            .oneType(.caption)
+                            .foregroundStyle(palette.secondaryText)
+                    }
+
+                    if !store.ledger.archivedPromises.isEmpty {
                         NavigationLink {
                             ArchivedPromisesView()
                         } label: {
-                            Label("Archived", systemImage: "archivebox")
-                                .oneType(.body)
-                                .foregroundStyle(Theme.ivory)
-                                .badge(store.ledger.archivedPromises.count)
+                            HStack {
+                                Label("Archived", systemImage: "archivebox")
+                                    .oneType(.body)
+                                    .foregroundStyle(Theme.ivory)
+                                Spacer()
+                                Text("\(store.ledger.archivedPromises.count)")
+                                    .oneType(.label, monospacedDigits: true)
+                                    .foregroundStyle(palette.secondaryText)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(palette.secondaryText)
+                            }
+                            .frame(minHeight: Theme.minTarget)
+                            .card(padding: 12)
                         }
-                        .listRowBackground(Theme.surface)
+                        .buttonStyle(CardRowButtonStyle())
+                        .padding(.top, 8)
                     }
                 }
+                .sideMargins()
+                .padding(.bottom, 28)
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
             .screenBackground()
-            .environment(\.editMode, $editMode)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $editing) { PromiseEditor(mode: .edit($0)) }
             .sheet(isPresented: $adding) { PromiseEditor(mode: .add) }
@@ -52,79 +99,76 @@ struct PromisesView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Promises")
-                    .oneType(.screenTitle)
-                    .foregroundStyle(Theme.ivory)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                if store.ledger.listedPromises.count > 1 {
-                    Button(editMode == .active ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode == .active ? .inactive : .active }
-                    }
-                    .oneType(.labelEmphasis)
-                    .buttonStyle(TintButtonStyle(color: Theme.apricot))
-                    .frame(minHeight: Theme.minTarget)
-                }
-            }
-            Button {
-                if store.canAddPromise { adding = true } else { showLimit = true }
-            } label: {
-                Label("Add promise", systemImage: "plus")
-            }
-            .buttonStyle(PillButtonStyle(kind: store.canAddPromise ? .ivory : .quiet))
-        }
-        .textCase(nil)
-        .padding(.horizontal, -4)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
-    }
-
-    @ViewBuilder
-    private var footer: some View {
-        if !store.canAddPromise {
-            Text("\(Copy.limitExplanation(limit: store.activeLimit).title) \(Copy.limitExplanation(limit: store.activeLimit).message)")
-                .oneType(.caption)
-                .foregroundStyle(palette.secondaryText)
-        } else if store.ledger.listedPromises.isEmpty {
-            Text("Start with one small thing.")
-                .oneType(.caption)
-                .foregroundStyle(palette.secondaryText)
+    private func move(from index: Int, to destination: Int) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            store.movePromises(fromOffsets: IndexSet(integer: index), toOffset: destination)
         }
     }
 }
 
 private struct PromiseRow: View {
     let promise: Promise
+    let reordering: Bool
+    let canMoveUp: Bool
+    let canMoveDown: Bool
+    let open: () -> Void
+    let moveUp: () -> Void
+    let moveDown: () -> Void
+
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(promise.full)
-                    .oneType(.bodyEmphasis)
-                    .foregroundStyle(Theme.ivory)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Tiny: \(promise.tiny)")
-                    .oneType(.label)
-                    .foregroundStyle(palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(detail)
-                    .oneType(.caption)
-                    .foregroundStyle(promise.status == .paused ? Theme.apricot : palette.secondaryText)
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        let identity = Copy.firstPerson(promise.identity)
+                        if !identity.isEmpty {
+                            Text(identity)
+                                .oneType(.label)
+                                .foregroundStyle(palette.secondaryText)
+                        }
+                        Text(promise.full)
+                            .oneType(.row)
+                            .foregroundStyle(Theme.ivory)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Tiny: \(promise.tiny)")
+                            .oneType(.label)
+                            .foregroundStyle(palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(detail)
+                            .oneType(.caption)
+                            .foregroundStyle(promise.status == .paused ? Theme.apricot : palette.secondaryText)
+                            .padding(.top, 2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !reordering {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(palette.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(palette.secondaryText)
-                .accessibilityHidden(true)
+            .buttonStyle(CardRowButtonStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Opens the editor.")
+
+            if reordering {
+                VStack(spacing: 0) {
+                    IconButton(systemName: "chevron.up", label: "Move up", action: moveUp)
+                        .disabled(!canMoveUp)
+                        .opacity(canMoveUp ? 1 : 0.3)
+                    IconButton(systemName: "chevron.down", label: "Move down", action: moveDown)
+                        .disabled(!canMoveDown)
+                        .opacity(canMoveDown ? 1 : 0.3)
+                }
+            }
         }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the editor.")
+        .card()
+        .accessibilityAction(named: "Move up") { if canMoveUp { moveUp() } }
+        .accessibilityAction(named: "Move down") { if canMoveDown { moveDown() } }
     }
 
     private var detail: String {
@@ -162,7 +206,7 @@ struct ArchivedPromisesView: View {
                             .buttonStyle(TintButtonStyle(color: Theme.apricot))
                             .frame(minWidth: Theme.minTarget, minHeight: Theme.minTarget)
                     }
-                    .listRowBackground(Theme.surface)
+                    .listRowBackground(Theme.card)
                 }
             } footer: {
                 Text("Archived promises keep their history. Their kept days still count in Progress.")

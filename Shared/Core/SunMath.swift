@@ -8,22 +8,25 @@ public enum SunMath {
 
     /// Sun anchor as a fraction of the scene width.
     public static let anchorX: Double = 0.64
-    /// Disk radius in a standard (220 pt) scene.
-    public static let standardRadius: Double = 18
-    public static let standardHeight: Double = 220
+    /// Disk radius as a fraction of the scene height (about 29 pt in a 340 pt hero).
+    public static let radiusRatio: Double = 0.085
 
     public static func radius(forSceneHeight height: Double) -> Double {
-        standardRadius * min(1.15, max(0.7, height / standardHeight))
+        min(34, max(10, height * radiusRatio))
     }
 
     /// Offset of the disk centre from the local ridge edge, positive downward.
-    /// p = 0: a thin rim shows. p = 0.5: just over half the disk. p = 1: clear of the ridge.
+    /// p = 0: the top of a warm sun is clearly visible. p = 0.5: most of the
+    /// disk. p = 1: the whole disk has cleared the ridge with a thin gap.
     public static func centerOffset(fraction p: Double, radius r: Double) -> Double {
-        r * (0.84 - 2.04 * clamp(p))
+        r * (0.30 - 1.50 * clamp(p))
     }
 
+    /// How much light the scene carries: never fully dark, full at p = 1.
+    public static func light(fraction p: Double) -> Double { 0.3 + 0.7 * clamp(p) }
+
     /// Peak opacity of the apricot band along the horizon.
-    public static func bandOpacity(fraction p: Double) -> Double { 0.10 + 0.20 * clamp(p) }
+    public static func bandOpacity(fraction p: Double) -> Double { 0.10 + 0.22 * light(fraction: p) }
 
     /// Width of the warm band as a fraction of scene width.
     public static func bandWidth(fraction p: Double) -> Double { 0.55 + 0.75 * clamp(p) }

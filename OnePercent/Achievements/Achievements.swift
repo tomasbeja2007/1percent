@@ -1,25 +1,24 @@
 import SwiftUI
 import UIKit
 
-/// An award object. Earned: the original artwork. Locked: the same artwork's
-/// alpha used as a muted silhouette, with a lock.
+/// An award object, always drawn from the real image in the asset catalog.
+/// Earned: the full image. Locked: the same image, dimmed, with a small lock.
 struct AwardArt: View {
     let award: AwardID
     let earned: Bool
     let size: CGFloat
+    /// Used by the first-opening reveal: the full image fades in over the dimmed one.
     var artOpacity: Double = 1
 
-    private var hasAsset: Bool { UIImage(named: award.assetName) != nil }
-
     var body: some View {
-        ZStack {
-            if hasAsset {
+        ZStack(alignment: .bottomTrailing) {
+            ZStack {
                 Image(award.assetName)
                     .resizable()
-                    .renderingMode(.template)
                     .interpolation(.high)
                     .scaledToFit()
-                    .foregroundStyle(Theme.muted)
+                    .saturation(0.15)
+                    .opacity(0.38)
                 if earned {
                     Image(award.assetName)
                         .resizable()
@@ -27,17 +26,13 @@ struct AwardArt: View {
                         .scaledToFit()
                         .opacity(artOpacity)
                 }
-            } else {
-                Circle()
-                    .fill(earned ? Theme.warmCharcoal : Theme.muted)
-                    .padding(size * 0.2)
-                    .overlay(Circle().strokeBorder(Theme.copper.opacity(earned ? 0.6 : 0.2), lineWidth: 1).padding(size * 0.2))
             }
+            .frame(width: size, height: size)
             if !earned {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: max(10, size * 0.13), weight: .semibold))
+                    .font(.system(size: max(9, size * 0.12), weight: .semibold))
                     .foregroundStyle(Theme.lavender)
-                    .offset(y: size * 0.02)
+                    .padding(size * 0.06)
             }
         }
         .frame(width: size, height: size)
@@ -212,7 +207,11 @@ struct AchievementCollection: View {
         }
         .frame(maxWidth: .infinity, minHeight: 120)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.surface))
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Theme.card)
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(awardAccessibilityLabel(award, record: record))
         .accessibilityAddTraits(.isButton)
@@ -238,53 +237,44 @@ struct AchievementCollection: View {
     }
 }
 
-/// Progress section: the most recent keepsake and a way into the collection.
+/// Progress section: all eight keepsakes, earned ones in full, locked ones
+/// dimmed. Tapping any of them opens its detail.
 struct AchievementsSection: View {
     @Environment(AppStore.self) private var store
     @Environment(\.palette) private var palette
-    @State private var showCollection = false
     @State private var detail: AwardID?
 
     var body: some View {
-        let latest = store.ledger.latestAward
-        let award = latest?.id ?? .firstLight
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 SectionLabel(text: "Achievements")
                 Spacer()
-                Button("View all") { showCollection = true }
-                    .oneType(.labelEmphasis)
-                    .buttonStyle(TintButtonStyle(color: Theme.apricot))
-                    .frame(minHeight: Theme.minTarget)
+                Text("\(store.ledger.awards.count) of \(AwardID.allCases.count)")
+                    .oneType(.caption, monospacedDigits: true)
+                    .foregroundStyle(palette.secondaryText)
             }
-            Button { detail = award } label: {
-                HStack(spacing: 16) {
-                    AwardArt(award: award, earned: latest != nil, size: 72)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(award.displayName)
-                            .oneType(.bodyEmphasis)
-                            .foregroundStyle(Theme.ivory)
-                        Text(latest.map { "Earned \(Formats.mediumDate($0.earnedDay))" } ?? award.criterion)
-                            .oneType(.label)
-                            .foregroundStyle(palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(store.ledger.awards.count) of \(AwardID.allCases.count) earned")
-                            .oneType(.caption, monospacedDigits: true)
-                            .foregroundStyle(palette.secondaryText)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+                ForEach(AwardID.allCases) { award in
+                    let record = store.ledger.awardRecord(award)
+                    Button { detail = award } label: {
+                        VStack(spacing: 6) {
+                            AwardArt(award: award, earned: record != nil, size: 64)
+                            Text(award.displayName)
+                                .oneType(.caption)
+                                .foregroundStyle(record != nil ? Theme.ivory : palette.secondaryText)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTarget)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(palette.secondaryText)
-                        .accessibilityHidden(true)
+                    .buttonStyle(CardRowButtonStyle())
+                    .accessibilityLabel(awardAccessibilityLabel(award, record: record))
                 }
-                .card()
-                .contentShape(Rectangle())
             }
-            .buttonStyle(CardRowButtonStyle())
-            .accessibilityLabel(awardAccessibilityLabel(award, record: latest))
+            .card(padding: 14)
         }
-        .sheet(isPresented: $showCollection) { AchievementCollection() }
         .sheet(item: $detail) { AwardDetailSheet(award: $0) }
     }
 }

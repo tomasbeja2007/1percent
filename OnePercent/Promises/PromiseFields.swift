@@ -69,7 +69,11 @@ struct LabeledField: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .frame(minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Theme.card)
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.edge, lineWidth: 1))
+                )
                 .accessibilityLabel(label)
             if let hint {
                 Text(hint)
@@ -138,7 +142,8 @@ private struct WeekdayChip: View {
                 .oneType(.labelEmphasis)
                 .frame(minWidth: Theme.minTarget, minHeight: Theme.minTarget)
                 .foregroundStyle(isOn ? Theme.onApricot : Theme.ivory)
-                .background(Circle().fill(isOn ? Theme.apricot : Theme.surface))
+                .background(Circle().fill(isOn ? Theme.apricot : Theme.card))
+                .overlay(Circle().strokeBorder(isOn ? .clear : palette.edge, lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

@@ -16,12 +16,12 @@ struct HorizonGeometry {
     /// Foreground ridge height (fraction of scene height) at unit x.
     func nearRidge(atUnit x: Double) -> CGFloat {
         let t = 2 * Double.pi
-        return CGFloat(0.745 + 0.040 * sin(t * (1.05 * x + 0.18)) + 0.020 * sin(t * (2.6 * x + 0.42)) + 0.007 * sin(t * (6.1 * x + 0.10)))
+        return CGFloat(0.790 + 0.035 * sin(t * (1.05 * x + 0.18)) + 0.018 * sin(t * (2.6 * x + 0.42)) + 0.006 * sin(t * (6.1 * x + 0.10)))
     }
 
     func farRidge(atUnit x: Double) -> CGFloat {
         let t = 2 * Double.pi
-        return CGFloat(0.700 + 0.055 * sin(t * (0.8 * x + 0.55)) + 0.016 * sin(t * (2.3 * x + 0.05)))
+        return CGFloat(0.715 + 0.045 * sin(t * (0.8 * x + 0.55)) + 0.020 * sin(t * (2.3 * x + 0.05)) + 0.008 * sin(t * (5.2 * x + 0.30)))
     }
 
     func ridgePath(_ height: (Double) -> CGFloat, closed: Bool) -> Path {

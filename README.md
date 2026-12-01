@@ -125,7 +125,7 @@ CoreTests/               Swift package for running Core unit tests (not the app)
 
 ## Brief v2 and the supplied art
 
-The app follows brief v2: deep charcoal `#1A1A1F` → warm charcoal `#2A2520` → apricot `#FFC18B`, smoked-glass cards with a restrained copper line, and the supplied `horizon-atmosphere` plate as the sky behind native ridges and sun.
+The app follows brief v2: deep charcoal `#1A1A1F` → warm charcoal `#2A2520` → apricot `#FFC18B`, cards as a lighter #1F1F27 surface with a faint edge, apricot primary buttons and dark raised secondary ones (no cream fills). The horizon fills roughly the top 40% of Today and onboarding: the supplied `horizon-atmosphere` plate is the sky, with a SwiftUI sun that's warm and visible even before anything is kept, two charcoal ridge tones, and a fade into the canvas.
 
 **The supplied award renders had a checkerboard painted into them instead of transparency.** They were JPGs, which the brief's visual QA says to reject. `Tools/cutout_awards.py` rebuilds real transparency:
 

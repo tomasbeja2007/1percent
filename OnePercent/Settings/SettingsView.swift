@@ -47,7 +47,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Set a time on each promise in Promises. Reminders stay on this iPhone.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section {
                     Toggle(isOn: Binding(get: { store.ledger.settings.allowFiveActive }, set: { store.setAllowFiveActive($0) })) {
@@ -59,7 +59,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Three keeps the day clear. Five is there if you need it.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section("Feedback") {
                     Toggle(isOn: Binding(get: { store.ledger.settings.haptics }, set: { store.setHaptics($0) })) {
@@ -71,7 +71,7 @@ struct SettingsView: View {
                     }
                     .tint(Theme.apricot)
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section {
                     Toggle(isOn: Binding(get: { store.ledger.settings.iCloudSync }, set: { store.setICloudSync($0) })) {
@@ -88,7 +88,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Off by default. Uses your own iCloud account, no sign-up. Promises, kept days and achievements stay in step across your devices. The app works the same offline.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section {
                     if let exportURL {
@@ -104,7 +104,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("A single file you can keep anywhere. Importing adds what's in it; for any day recorded in both, the newest wins.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section {
                     LabeledContent {
@@ -120,7 +120,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("No account, no cloud, no tracking. A fresh start is there whenever you open the app.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 Section {
                     LabeledContent {
@@ -131,7 +131,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(Copy.tagline)
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
 
                 #if DEBUG
                 Section("Development") {
@@ -146,7 +146,7 @@ struct SettingsView: View {
                         SettingsLabel(title: "Award reveal poses", systemImage: "square.stack.3d.up")
                     }
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
                 #endif
             }
             .listStyle(.insetGrouped)

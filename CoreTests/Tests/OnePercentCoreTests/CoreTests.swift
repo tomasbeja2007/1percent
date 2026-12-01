@@ -305,10 +305,13 @@ final class SunMathTests: XCTestCase {
 
     func testGeometry() {
         let r = 18.0
-        XCTAssertEqual(SunMath.centerOffset(fraction: 0, radius: r), 15.12, accuracy: 1e-9) // thin rim above ridge
-        XCTAssertLessThan(SunMath.centerOffset(fraction: 0.5, radius: r), 0) // just over half
+        let atZero = SunMath.centerOffset(fraction: 0, radius: r)
+        XCTAssertGreaterThan(atZero, 0)
+        XCTAssertLessThan(atZero, r * 0.5) // well over a third of the disk shows before anything is kept
+        XCTAssertLessThan(SunMath.centerOffset(fraction: 0.5, radius: r), 0) // most of the disk
         XCTAssertLessThan(SunMath.centerOffset(fraction: 1, radius: r) + r, 0) // whole disk clear
-        XCTAssertEqual(SunMath.bandOpacity(fraction: 1), 0.30, accuracy: 1e-9)
+        XCTAssertEqual(SunMath.bandOpacity(fraction: 1), 0.32, accuracy: 1e-9)
+        XCTAssertEqual(SunMath.radius(forSceneHeight: 340), 28.9, accuracy: 1e-9)
     }
 
     func testRetargetFromVisiblePose() {

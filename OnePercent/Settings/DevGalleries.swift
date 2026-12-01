@@ -17,7 +17,7 @@ struct SunrisePoseGallery: View {
                             .oneType(.caption, monospacedDigits: true)
                             .foregroundStyle(Theme.lavender)
                         HorizonScene(pose: HorizonPose(fraction: fraction))
-                            .frame(height: 220)
+                            .frame(height: 340)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }
@@ -25,7 +25,7 @@ struct SunrisePoseGallery: View {
                 ForEach([("Before any promise is kept", HorizonPose.predawn), ("One of three", HorizonPose(fraction: 1.0 / 3)), ("Nothing scheduled", HorizonPose.neutralDay)], id: \.0) { item in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.0).oneType(.caption).foregroundStyle(Theme.lavender)
-                        HorizonScene(pose: item.1).frame(height: 176).clipShape(RoundedRectangle(cornerRadius: 12))
+                        HorizonScene(pose: item.1).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }
             }

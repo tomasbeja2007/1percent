@@ -110,15 +110,16 @@ struct OneTabBar: View {
                     VStack(spacing: 4) {
                         Image(systemName: tab.icon)
                             .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? Theme.apricot : palette.secondaryText)
                             .frame(height: 22)
                         Capsule()
                             .fill(Theme.apricot)
-                            .frame(width: 16, height: 2)
+                            .frame(width: 22, height: 3)
                             .opacity(isSelected ? 1 : 0)
                         Text(tab.title)
                             .oneType(.tab)
+                            .foregroundStyle(isSelected ? Theme.ivory : palette.secondaryText)
                     }
-                    .foregroundStyle(isSelected ? Theme.ivory : palette.secondaryText)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .contentShape(Rectangle())
                 }

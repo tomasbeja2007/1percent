@@ -176,7 +176,11 @@ struct OnboardingFlow: View {
                     .tint(Theme.apricot)
                     .lineLimit(3...8)
                     .padding(16)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Theme.card)
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.edge, lineWidth: 1))
+                    )
                     .accessibilityLabel("Note for later")
                 HStack(spacing: 14) {
                     if let photoJPEG, let image = UIImage(data: photoJPEG) {
@@ -298,10 +302,10 @@ private struct IdentityRow: View {
             .frame(minHeight: 60)
             .background {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(isSelected ? Theme.warmCharcoal : Theme.surface)
+                    .fill(isSelected ? Theme.warmCharcoal : Theme.card)
                     .overlay(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(isSelected ? Theme.apricot.opacity(0.55) : .clear, lineWidth: 1)
+                            .strokeBorder(isSelected ? Theme.apricot : palette.edge, lineWidth: isSelected ? 1.5 : 1)
                     )
                     .animation(.easeOut(duration: 0.14), value: isSelected)
             }
