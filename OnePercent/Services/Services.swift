@@ -40,15 +40,15 @@ struct AppClock {
 
 @MainActor
 enum Haptics {
-    private static let soft = UIImpactFeedbackGenerator(style: .soft)
+    private static let light = UIImpactFeedbackGenerator(style: .light)
 
-    static func prepare() { soft.prepare() }
+    static func prepare() { light.prepare() }
 
-    /// One soft impact per kept promise. Never a second "success" haptic.
-    /// UIKit already honours the system-wide haptics switch.
+    /// One light impact per kept promise, no sound. Never a second "success"
+    /// haptic. UIKit already honours the system-wide haptics switch.
     static func completion(enabled: Bool) {
         guard enabled else { return }
-        soft.impactOccurred(intensity: 0.75)
+        light.impactOccurred()
     }
 }
 

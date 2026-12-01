@@ -117,7 +117,7 @@ private struct LightLayer: View {
             // Glow around the disk. Lives in the sky layer only, behind the
             // ridges, so text and controls keep their contrast.
             let glowRadius = r * 3.2 * 2
-            let glowPeak = 0.14 + 0.38 * warmth
+            let glowPeak = 0.14 + 0.50 * warmth
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - glowRadius, y: center.y - glowRadius, width: glowRadius * 2, height: glowRadius * 2)),
                 with: .radialGradient(Self.gaussian(Theme.apricot, peak: glowPeak), center: center, startRadius: 0, endRadius: glowRadius)

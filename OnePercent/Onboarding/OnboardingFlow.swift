@@ -70,7 +70,7 @@ struct OnboardingFlow: View {
             }
             Spacer()
         }
-        .padding(.horizontal, Theme.sideMargin - 10)
+        .sideMargins(adjust: -10)
         .frame(height: Theme.minTarget)
     }
 
@@ -102,13 +102,13 @@ struct OnboardingFlow: View {
                             .foregroundStyle(palette.secondaryText)
                     }
                 }
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.top, 8)
             }
             .scrollBounceBehavior(.basedOnSize)
             Button("Choose my first promise") { go(to: .identity) }
                 .buttonStyle(PillButtonStyle(kind: .ivory))
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.bottom, 12)
         }
     }
@@ -143,14 +143,14 @@ struct OnboardingFlow: View {
                         noteForLater
                     }
                 }
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.top, 8)
                 .padding(.bottom, 16)
             }
             Button("Continue") { go(to: .promise) }
                 .buttonStyle(PillButtonStyle(kind: .ivory))
                 .disabled(choice == nil)
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.bottom, 12)
         }
     }
@@ -165,7 +165,7 @@ struct OnboardingFlow: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { noteOpen = true }
             }
             .oneType(.body)
-            .buttonStyle(TintButtonStyle(color: palette.secondaryText, pressedColor: Theme.ivory))
+            .buttonStyle(TintButtonStyle(color: palette.secondaryText))
             .frame(minHeight: Theme.minTarget)
             .padding(.top, 4)
         } else {
@@ -176,11 +176,7 @@ struct OnboardingFlow: View {
                     .tint(Theme.apricot)
                     .lineLimit(3...8)
                     .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Theme.elevated)
-                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.edge, lineWidth: 1))
-                    )
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
                     .accessibilityLabel("Note for later")
                 HStack(spacing: 14) {
                     if let photoJPEG, let image = UIImage(data: photoJPEG) {
@@ -246,7 +242,7 @@ struct OnboardingFlow: View {
                 ScheduleField(schedule: $draft.schedule)
                 ReminderField(remind: $draft.remind, time: $draft.reminderTime)
             }
-            .padding(.horizontal, Theme.sideMargin)
+            .sideMargins()
             .padding(.top, 8)
             .padding(.bottom, 16)
         }
@@ -255,7 +251,7 @@ struct OnboardingFlow: View {
             Button("Start today", action: finish)
                 .buttonStyle(PillButtonStyle(kind: .apricot))
                 .disabled(!draft.isValid)
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.vertical, 10)
                 .background(Theme.canvas.opacity(0.94))
         }
@@ -305,7 +301,7 @@ private struct IdentityRow: View {
                     .fill(isSelected ? Theme.warmCharcoal : Theme.surface)
                     .overlay(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(isSelected ? Theme.apricot.opacity(0.55) : palette.edge, lineWidth: 1)
+                            .strokeBorder(isSelected ? Theme.apricot.opacity(0.55) : .clear, lineWidth: 1)
                     )
                     .animation(.easeOut(duration: 0.14), value: isSelected)
             }

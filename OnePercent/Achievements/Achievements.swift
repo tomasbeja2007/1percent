@@ -106,11 +106,11 @@ struct AwardDetailView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            .padding(.horizontal, Theme.sideMargin)
+            .sideMargins()
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity)
         }
-        .screenBackground()
+        .sheetBackground()
         .onAppear(perform: startRevealIfNeeded)
     }
 
@@ -146,9 +146,8 @@ struct AwardDetailSheet: View {
                         Button("Done") { dismiss() }.tint(Theme.apricot)
                     }
                 }
-                .toolbarBackground(Theme.canvas, for: .navigationBar)
         }
-        .presentationBackground(Theme.canvas)
+        .presentationBackground(Theme.elevated)
         .presentationDragIndicator(.visible)
     }
 }
@@ -173,7 +172,7 @@ struct AchievementCollection: View {
                                 .buttonStyle(CardRowButtonStyle())
                         }
                     }
-                    .padding(Theme.sideMargin)
+                    .sideMargins(.all)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 18) {
                         ForEach(AwardID.allCases) { award in
@@ -181,13 +180,12 @@ struct AchievementCollection: View {
                                 .buttonStyle(CardRowButtonStyle())
                         }
                     }
-                    .padding(Theme.sideMargin)
+                    .sideMargins(.all)
                 }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("Achievements")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.tint(Theme.apricot)
@@ -199,7 +197,7 @@ struct AchievementCollection: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .presentationBackground(Theme.canvas)
+        .presentationBackground(Theme.elevated)
     }
 
     private func tile(_ award: AwardID) -> some View {
@@ -256,7 +254,7 @@ struct AchievementsSection: View {
                 Spacer()
                 Button("View all") { showCollection = true }
                     .oneType(.labelEmphasis)
-                    .buttonStyle(TintButtonStyle(color: Theme.apricot, pressedColor: Theme.ivory))
+                    .buttonStyle(TintButtonStyle(color: Theme.apricot))
                     .frame(minHeight: Theme.minTarget)
             }
             Button { detail = award } label: {

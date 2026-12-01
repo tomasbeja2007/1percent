@@ -151,10 +151,9 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.tint(Theme.apricot)
@@ -169,7 +168,7 @@ struct SettingsView: View {
                 Text("Promises, history and achievements will be removed from this iPhone. Turn off iCloud sync on your other devices first if you want them gone there too. This can't be undone.")
             }
         }
-        .presentationBackground(Theme.canvas)
+        .presentationBackground(Theme.elevated)
         .task { await refreshStatus() }
         .task(id: store.ledger) { writeExport() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in

@@ -262,7 +262,7 @@ private struct LargeTodayView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.lavender)
                 Text(headline)
-                    .font(.system(size: 22, weight: .regular, design: .serif))
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(Theme.ivory)
             }
             VStack(alignment: .leading, spacing: 12) {

@@ -24,7 +24,7 @@ struct MilestoneView: View {
                     }
                     if let text = store.ledger.note?.text, !text.isEmpty {
                         Text(text)
-                            .oneType(.editorial)
+                            .oneType(.title)
                             .foregroundStyle(Theme.ivory)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -38,7 +38,7 @@ struct MilestoneView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                .padding(.horizontal, Theme.sideMargin + 4)
+                .sideMargins(adjust: 4)
                 .padding(.top, 72)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,7 +47,7 @@ struct MilestoneView: View {
 
             Button("Close", action: close)
                 .buttonStyle(PillButtonStyle(kind: .quiet))
-                .padding(.horizontal, Theme.sideMargin)
+                .sideMargins()
                 .padding(.bottom, 16)
         }
         .background(Theme.canvas.ignoresSafeArea())

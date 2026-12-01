@@ -2,48 +2,47 @@ import SwiftUI
 
 // MARK: Surfaces
 
-/// Smoked glass over warm charcoal: a dark card with soft internal depth,
-/// a quiet edge and a restrained copper line along the top.
+/// A card is a surface shift: #15151B on the #09090C canvas. Depth comes
+/// from that step, not from shadows or gradients. A 1 pt edge appears only
+/// where a card must separate from the horizon, or with Increase Contrast.
 struct CardSurface: ViewModifier {
     @Environment(\.palette) private var palette
+    @Environment(\.colorSchemeContrast) private var contrast
     var fill: Color = Theme.surface
     var padding: CGFloat = Theme.cardPadding
+    var edge: Bool = false
 
     func body(content: Content) -> some View {
-        content
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        return content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
                 shape
                     .fill(fill)
                     .overlay {
-                        // Warm charcoal glowing up from beneath the glass.
-                        shape.fill(LinearGradient(
-                            colors: [Color.white.opacity(0.03), Theme.warmCharcoal.opacity(0.0), Theme.warmCharcoal.opacity(0.35)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
+                        if edge || contrast == .increased {
+                            shape.strokeBorder(palette.edge, lineWidth: 1)
+                        }
                     }
-                    .overlay { shape.strokeBorder(palette.edge, lineWidth: 1) }
-                    .overlay {
-                        shape.strokeBorder(
-                            LinearGradient(colors: [palette.copperLine, .clear], startPoint: .top, endPoint: .center),
-                            lineWidth: 0.75
-                        )
-                    }
-                    .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
             }
     }
 }
 
 extension View {
-    func card(fill: Color = Theme.surface, padding: CGFloat = Theme.cardPadding) -> some View {
-        modifier(CardSurface(fill: fill, padding: padding))
+    func card(fill: Color = Theme.surface, padding: CGFloat = Theme.cardPadding, edge: Bool = false) -> some View {
+        modifier(CardSurface(fill: fill, padding: padding, edge: edge))
     }
 
     /// Standard screen background.
     func screenBackground() -> some View {
         background(Theme.canvas.ignoresSafeArea())
+    }
+
+    /// Sheets sit one step lighter than the canvas, like the tab bar.
+    func sheetBackground() -> some View {
+        background(Theme.elevated.ignoresSafeArea())
+            .toolbarBackground(Theme.elevated, for: .navigationBar)
     }
 }
 
@@ -66,11 +65,11 @@ struct PillButtonStyle: ButtonStyle {
             .padding(.horizontal, 24)
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Capsule().fill(background.opacity(pressed && reduceMotion ? 0.82 : 1)))
+            .background(Capsule().fill(background))
             .overlay {
                 if kind == .quiet { Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
             }
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled ? (pressed ? 0.88 : 1) : 0.45)
             .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
             .animation(pressed ? .easeOut(duration: 0.07) : .easeOut(duration: 0.11), value: pressed)
             .contentShape(Capsule())
@@ -92,14 +91,18 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-/// Small controls change tint instead of scale so their shapes stay crisp.
+/// Small text and icon controls: a brief opacity change and a slight scale
+/// on press. No colour flash.
 struct TintButtonStyle: ButtonStyle {
     var color: Color = Theme.lavender
-    var pressedColor: Color = Theme.ivory
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.isPressed ? pressedColor : color)
+            .foregroundStyle(color)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(.easeOut(duration: configuration.isPressed ? 0.07 : 0.11), value: configuration.isPressed)
             .contentShape(Rectangle())
     }
 }

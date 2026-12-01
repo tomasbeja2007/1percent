@@ -29,12 +29,14 @@ struct TodayView: View {
                     LiveHorizon(pose: heldPose ?? store.horizonPose, day: store.today)
                         .frame(height: HeroHeight.value(forScreenHeight: screenHeight))
                     content
-                        .padding(.horizontal, Theme.sideMargin)
+                        .sideMargins()
                         .padding(.top, 2)
                         .padding(.bottom, 28)
                 }
             }
             .scrollIndicators(.hidden)
+            // The horizon never slides under the status bar.
+            .clipped()
         }
         .screenBackground()
         .sheet(item: $tinyPromise, onDismiss: tinySheetDismissed) { promise in
@@ -66,13 +68,12 @@ struct TodayView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: store.showsQuietLine)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: store.showsQuietLine)
             Spacer()
             IconButton(systemName: "gearshape", label: "Settings") { showSettings = true }
                 .padding(.trailing, -10)
         }
-        .padding(.leading, Theme.sideMargin)
-        .padding(.trailing, Theme.sideMargin)
+        .sideMargins()
         .frame(minHeight: Theme.minTarget)
     }
 
@@ -266,7 +267,7 @@ struct TinySheet: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(promise.tiny)
-                        .oneType(.editorial)
+                        .oneType(.title)
                         .foregroundStyle(Theme.ivory)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Counts as today's promise.")

@@ -6,10 +6,14 @@ struct OnePercentApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(store)
-                .preferredColorScheme(.dark)
-                .tint(Theme.apricot)
+            GeometryReader { proxy in
+                RootView()
+                    // 20 pt margins on compact phones, 24 pt on larger ones.
+                    .environment(\.sideMargin, proxy.size.width >= 400 ? 24 : Theme.sideMargin)
+            }
+            .environment(store)
+            .preferredColorScheme(.dark)
+            .tint(Theme.apricot)
         }
     }
 }

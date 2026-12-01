@@ -43,8 +43,8 @@ struct RootView: View {
                     .zIndex(10)
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: store.ledger.onboarded)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: store.milestone)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: store.ledger.onboarded)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: store.milestone)
         .onAppear {
             store.refreshDay()
             Haptics.prepare()

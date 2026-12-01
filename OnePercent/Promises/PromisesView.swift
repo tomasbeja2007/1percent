@@ -65,7 +65,7 @@ struct PromisesView: View {
                         withAnimation { editMode = editMode == .active ? .inactive : .active }
                     }
                     .oneType(.labelEmphasis)
-                    .buttonStyle(TintButtonStyle(color: Theme.apricot, pressedColor: Theme.ivory))
+                    .buttonStyle(TintButtonStyle(color: Theme.apricot))
                     .frame(minHeight: Theme.minTarget)
                 }
             }
@@ -159,7 +159,7 @@ struct ArchivedPromisesView: View {
                             if store.canAddPromise { store.setStatus(.active, for: promise.id) } else { showLimit = true }
                         }
                             .oneType(.labelEmphasis)
-                            .buttonStyle(TintButtonStyle(color: Theme.apricot, pressedColor: Theme.ivory))
+                            .buttonStyle(TintButtonStyle(color: Theme.apricot))
                             .frame(minWidth: Theme.minTarget, minHeight: Theme.minTarget)
                     }
                     .listRowBackground(Theme.surface)
@@ -244,7 +244,7 @@ struct PromiseEditor: View {
                             }
                             Button("Archive") { confirmArchive = true }
                                 .oneType(.body)
-                                .buttonStyle(TintButtonStyle(color: Theme.danger, pressedColor: Theme.ivory))
+                                .buttonStyle(TintButtonStyle(color: Theme.danger))
                                 .frame(maxWidth: .infinity, minHeight: Theme.minTarget)
                             Text("Changes apply from today. Earlier days keep what they were.")
                                 .oneType(.caption)
@@ -255,13 +255,12 @@ struct PromiseEditor: View {
                         .padding(.top, 8)
                     }
                 }
-                .padding(Theme.sideMargin)
+                .sideMargins(.all)
             }
             .scrollDismissesKeyboard(.interactively)
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle(existing == nil ? "New promise" : "Edit promise")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }.tint(Theme.lavender)
@@ -278,7 +277,7 @@ struct PromiseEditor: View {
                 Text("It leaves Today. Its history stays in Progress, and you can restore it later.")
             }
         }
-        .presentationBackground(Theme.canvas)
+        .presentationBackground(Theme.elevated)
         .limitExplanation(isPresented: $showLimit, limit: store.activeLimit)
         .interactiveDismissDisabled(isDirty)
         .onAppear {

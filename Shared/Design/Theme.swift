@@ -49,6 +49,36 @@ extension Color {
     }
 }
 
+// MARK: Side margins
+
+private struct SideMarginKey: EnvironmentKey {
+    static let defaultValue: CGFloat = Theme.sideMargin
+}
+
+extension EnvironmentValues {
+    /// 20 pt on compact phones, 24 pt on larger ones. Set once at the root.
+    var sideMargin: CGFloat {
+        get { self[SideMarginKey.self] }
+        set { self[SideMarginKey.self] = newValue }
+    }
+}
+
+private struct SideMargins: ViewModifier {
+    let edges: Edge.Set
+    let adjust: CGFloat
+    @Environment(\.sideMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content.padding(edges, margin + adjust)
+    }
+}
+
+extension View {
+    func sideMargins(_ edges: Edge.Set = .horizontal, adjust: CGFloat = 0) -> some View {
+        modifier(SideMargins(edges: edges, adjust: adjust))
+    }
+}
+
 // MARK: Contrast-aware tokens
 
 struct Palette {
@@ -90,7 +120,8 @@ struct ScaledFont: ViewModifier {
 }
 
 enum TypeRole {
-    case editorial      // 38 pt serif: welcome + Today headline
+    case editorial      // 38 pt serif: only the welcome and the main Today headline
+    case title          // 24 pt semibold SF: sheet leads and similar
     case screenTitle    // 32 pt bold
     case row            // 20 pt semibold
     case body           // 17 pt
@@ -106,6 +137,7 @@ extension View {
         let spec: (CGFloat, Font.TextStyle, Font.Weight, Font.Design) = {
             switch role {
             case .editorial: return (38, .largeTitle, .regular, .serif)
+            case .title: return (24, .title2, .semibold, .default)
             case .screenTitle: return (32, .largeTitle, .bold, .default)
             case .row: return (20, .title3, .semibold, .default)
             case .body: return (17, .body, .regular, .default)

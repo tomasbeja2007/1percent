@@ -94,14 +94,14 @@ struct ProgressScreen: View {
                     // Opens the day the same way the calendar does.
                     month = day.firstOfMonth
                     selected = day
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
                         reader.scrollTo(Self.detailAnchor, anchor: .top)
                     }
                 }
 
                 AchievementsSection()
             }
-            .padding(.horizontal, Theme.sideMargin)
+            .sideMargins()
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)

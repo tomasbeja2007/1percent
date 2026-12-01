@@ -29,7 +29,7 @@ struct SunrisePoseGallery: View {
                     }
                 }
             }
-            .padding(Theme.sideMargin)
+            .sideMargins(.all)
         }
         .screenBackground()
         .navigationTitle("Sunrise poses")
@@ -63,7 +63,7 @@ struct AwardRevealGallery: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(Theme.sideMargin)
+            .sideMargins(.all)
         }
         .screenBackground()
         .navigationTitle("Award reveal")

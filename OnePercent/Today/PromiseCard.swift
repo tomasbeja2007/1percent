@@ -76,7 +76,7 @@ struct PromiseCard: View {
                         .frame(maxWidth: .infinity, minHeight: Theme.minTarget, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(TintButtonStyle(color: palette.secondaryText, pressedColor: Theme.ivory))
+                .buttonStyle(TintButtonStyle(color: palette.secondaryText))
                 .accessibilityHint("Opens the tiny version to confirm.")
             }
         }
@@ -114,11 +114,14 @@ struct CompletionMark: View {
     }
 }
 
-/// The card's main row dims slightly while pressed; its layout never moves.
+/// Rows press to 0.98 with a brief opacity change; release restores them.
 struct CardRowButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(.easeOut(duration: configuration.isPressed ? 0.07 : 0.11), value: configuration.isPressed)
     }
 }

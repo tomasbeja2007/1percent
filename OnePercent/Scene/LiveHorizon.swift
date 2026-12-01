@@ -96,7 +96,7 @@ struct LiveHorizon: View {
         }
         fadeFrom = old
         fadeOpacity = 0
-        let duration = reduceMotion ? SunMath.reduceMotionFade : 0.3
+        let duration = reduceMotion ? SunMath.reduceMotionFade : 0.24
         withAnimation(.linear(duration: duration)) {
             fadeOpacity = 1
         } completion: {
