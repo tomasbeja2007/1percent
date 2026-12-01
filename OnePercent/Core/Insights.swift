@@ -6,7 +6,7 @@ public struct MonthSummary: Equatable, Sendable {
     public let practiceDays: Int
 }
 
-public struct Observation: Equatable, Sendable {
+public struct ProgressObservation: Equatable, Sendable {
     public let promiseID: UUID
     public let text: String
     public let detail: String?
@@ -25,7 +25,7 @@ public enum Insights {
     /// A specific sentence computed from the log, for example
     /// "You kept “Read 10 pages” on 8 of the last 10 scheduled days."
     /// Only offered once there are enough scheduled days to say something true.
-    public static func observation(in ledger: Ledger, today: DayKey, window: Int = 10, minimum: Int = 5) -> Observation? {
+    public static func observation(in ledger: Ledger, today: DayKey, window: Int = 10, minimum: Int = 5) -> ProgressObservation? {
         var best: (promise: Promise, days: [DayKey], kept: Int, tiny: Int)?
         for promise in ledger.activePromises {
             var days: [DayKey] = []
@@ -56,6 +56,6 @@ public enum Insights {
         } else if best.tiny > 1 {
             detail = "\(Copy.numberWord(best.tiny, capitalized: true)) of those were the tiny version."
         }
-        return Observation(promiseID: best.promise.id, text: text, detail: detail)
+        return ProgressObservation(promiseID: best.promise.id, text: text, detail: detail)
     }
 }
