@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// One row of the "Today's 1%" card.
+/// One compact habit row: icon tile, the habit, a short meta line, an optional
+/// trailing note and a square check.
 ///
-/// - Check circle: 0.88 → 1.06 → 1.0 on the check-in spring, fills pearl-white
-///   with a crisp dark checkmark; the row softens to 78% opacity.
+/// - Check: 0.88 → 1.06 → 1.0 on the check-in spring, fills pearl with a crisp
+///   dark checkmark; the row softens to 78% opacity.
 /// - 2m Mode: the title cross-morphs to the 2-minute fallback, staggered 35ms per row.
 struct HabitCheckRow: View {
     let symbol: String
     let title: String
     let fallback: String
     let detail: String
+    var trailing: String?
     let isDone: Bool
     let lowEnergy: Bool
     /// Position in the list, for the 2m Mode stagger.
@@ -19,10 +21,10 @@ struct HabitCheckRow: View {
     var onOpen: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 14) {
-            IconBadge(symbol: symbol)
+        HStack(spacing: 12) {
+            IconTile(symbol: symbol, size: 30)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 1) {
                 ZStack(alignment: .leading) {
                     if lowEnergy {
                         Text(fallback).transition(.morph)
@@ -31,37 +33,43 @@ struct HabitCheckRow: View {
                     }
                 }
                 .font(.opRowTitle)
-                .foregroundStyle(OnePercentTheme.pearl)
+                .foregroundStyle(isDone ? OnePercentTheme.silver : OnePercentTheme.pearl)
                 .lineLimit(1)
 
-                if !lowEnergy {
-                    Text(detail)
-                        .font(.opCaption)
-                        .foregroundStyle(OnePercentTheme.silver.opacity(0.8))
-                        .lineLimit(1)
-                        .transition(.morph)
-                }
+                Text(detail)
+                    .font(.system(size: 11))
+                    .monospacedDigit()
+                    .foregroundStyle(OnePercentTheme.silver.opacity(0.75))
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { onOpen?() }
 
+            if let trailing {
+                Text(trailing)
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(OnePercentTheme.silver)
+            }
+
             Button(action: onToggle) {
                 CheckCircle(isOn: isDone)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+                    .frame(width: OnePercentTheme.tapHeight, height: OnePercentTheme.tapHeight)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.trailing, -10)
             .accessibilityLabel(isDone ? "Completed" : "Mark complete")
         }
-        .padding(.vertical, 10)
+        .frame(minHeight: 50)
         .opacity(isDone ? 0.78 : 1)
         .overlay(alignment: .bottom) {
             if showsDivider {
                 Rectangle()
-                    .fill(Color.white.opacity(0.07))
+                    .fill(OnePercentTheme.divider)
                     .frame(height: 1)
-                    .padding(.leading, 58)
+                    .padding(.leading, 42)
             }
         }
         .animation(OnePercentMotion.staggered(index), value: lowEnergy)
@@ -70,40 +78,30 @@ struct HabitCheckRow: View {
     }
 }
 
-/// Pearl check circle with the check-in keyframe bounce.
+/// Pearl square check with the check-in keyframe bounce.
 struct CheckCircle: View {
     let isOn: Bool
-    var diameter: CGFloat = 32
+    var diameter: CGFloat = 22
 
     private struct Bounce {
         var scale: CGFloat = 1
     }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .strokeBorder(Color.white.opacity(isOn ? 0 : 0.24), lineWidth: 1.2)
+        let shape = RoundedRectangle(cornerRadius: diameter * 0.3, style: .continuous)
 
-            Circle()
+        ZStack {
+            shape
+                .strokeBorder(Color.white.opacity(isOn ? 0 : 0.26), lineWidth: 1.3)
+
+            shape
                 .fill(OnePercentTheme.pearlFill)
-                .overlay {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [.white.opacity(0.9), .white.opacity(0)],
-                                center: UnitPoint(x: 0.3, y: 0.25),
-                                startRadius: 0,
-                                endRadius: diameter * 0.45
-                            )
-                        )
-                }
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 0.75))
-                .shadow(color: .white.opacity(0.25), radius: 6)
+                .shadow(color: .white.opacity(0.22), radius: 5)
                 .scaleEffect(isOn ? 1 : 0.55)
                 .opacity(isOn ? 1 : 0)
 
             Image(systemName: "checkmark")
-                .font(.system(size: diameter * 0.4, weight: .bold))
+                .font(.system(size: diameter * 0.48, weight: .bold))
                 .foregroundStyle(OnePercentTheme.obsidian)
                 .scaleEffect(isOn ? 1 : 0.4)
                 .opacity(isOn ? 1 : 0)

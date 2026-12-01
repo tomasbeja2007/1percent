@@ -29,6 +29,7 @@ final class HapticsEngine {
     private var needsStart = true
     private var lastSignatureTick: CFTimeInterval = 0
     private var foregroundObserver: NSObjectProtocol?
+    private var holdPlayer: CHHapticAdvancedPatternPlayer?
     private static let signatureThrottle: CFTimeInterval = 0.045
 
     private init() {
@@ -70,6 +71,43 @@ final class HapticsEngine {
     func dayComplete() { play(.dayComplete) }
     func selection() { play(.selection) }
     func orbTouch() { play(.orbTouch) }
+
+    /// Hold-to-confirm: a soft continuous hum that rises over `duration`.
+    func startHoldRamp(duration: TimeInterval) {
+        guard supportsHaptics, let engine else { return }
+        stopHoldRamp()
+        startIfNeeded()
+        let hum = CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.55),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3)
+            ],
+            relativeTime: 0,
+            duration: duration
+        )
+        let rise = CHHapticParameterCurve(
+            parameterID: .hapticIntensityControl,
+            controlPoints: [
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 0.15),
+                CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: 1)
+            ],
+            relativeTime: 0
+        )
+        do {
+            let pattern = try CHHapticPattern(events: [hum], parameterCurves: [rise])
+            let player = try engine.makeAdvancedPlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+            holdPlayer = player
+        } catch {
+            needsStart = true
+        }
+    }
+
+    func stopHoldRamp() {
+        try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
+        holdPlayer = nil
+    }
 
     /// Call on every drag sample; plays at most once per 45ms.
     func signatureTick() {

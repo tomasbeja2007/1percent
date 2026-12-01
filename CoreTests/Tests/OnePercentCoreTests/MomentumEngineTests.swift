@@ -251,6 +251,20 @@ final class MomentumEngineTests: XCTestCase {
         XCTAssertNil(insight.mostSkipped)
     }
 
+    func testProgressOnADayAndTheCurrentWeek() {
+        let e = engine([
+            habit("Run", slot: 360, [key(2026, 6, 3): .full]),
+            habit("Read", slot: 480, [key(2026, 6, 3): .grace])
+        ], start: date(2026, 6, 1), now: date(2026, 6, 3))
+        XCTAssertEqual(e.progress(on: date(2026, 6, 3)), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(e.progress(on: date(2026, 6, 2)), 0)
+
+        let week = e.week(containing: date(2026, 6, 3))
+        XCTAssertEqual(week.count, 7)
+        XCTAssertEqual(calendar.component(.weekday, from: week[0]), calendar.firstWeekday)
+        XCTAssertTrue(week.contains(calendar.startOfDay(for: date(2026, 6, 3))))
+    }
+
     func testWeekKey() {
         XCTAssertEqual(DayKey.week(for: date(2026, 6, 7), calendar: calendar),
                        DayKey.week(for: date(2026, 6, 13), calendar: calendar))

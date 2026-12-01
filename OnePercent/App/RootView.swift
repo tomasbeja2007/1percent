@@ -9,61 +9,36 @@ struct FocusRequest: Identifiable {
     let isTwoMinute: Bool
 }
 
-/// The main app: three tabs under the floating dock, Goal Detail pushes, the
-/// full-screen Focus Timer and the Sunday Review.
+/// New installs go through onboarding; once the pact is sealed the main app
+/// opens on Day 1: three tabs under the floating dock, Goal Detail pushes,
+/// the Focus Timer, the Sunday Review, milestone unlocks and reminder sync.
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(DayClock.self) private var clock
     @Query private var profiles: [UserProfile]
+    @Query private var habits: [Habit]
 
     @State private var tab: AppTab = .today
     @State private var path = NavigationPath()
     @State private var focus: FocusRequest?
+    @State private var focusSetup: Habit?
     @State private var isReviewPresented = false
 
     var body: some View {
         ZStack {
             OnePercentTheme.obsidian.ignoresSafeArea()
 
-            if !profiles.isEmpty {
-                NavigationStack(path: $path) {
-                    ZStack(alignment: .bottom) {
-                        OnePercentTheme.obsidian.ignoresSafeArea()
-
-                        tabContent
-                            .id(tab)
-                            .transition(.morph)
-
-                        FloatingTabDock(selection: $tab)
-                    }
-                    .toolbar(.hidden, for: .navigationBar)
-                    .navigationDestination(for: Goal.self) { goal in
-                        GoalDetailView(goal: goal)
-                    }
-                }
-                .transition(.opacity)
-            }
-
-            if let focus {
-                FocusTimerView(
-                    sessionTitle: focus.isTwoMinute ? "2-Minute Version · 1%" : "Study Session · 1%",
-                    subtitle: "\(focus.habit.anchorCue) · \(focus.isTwoMinute ? focus.habit.twoMinuteFallback : focus.habit.title)",
-                    duration: focus.duration
-                ) { outcome in
-                    finishFocus(focus, outcome: outcome)
-                }
-                .id(focus.id)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 1.04)),
-                    removal: .opacity.combined(with: .scale(scale: 0.96))
-                ))
-                .zIndex(2)
+            if profiles.isEmpty {
+                OnboardingCoordinator()
+                    .transition(.opacity)
+            } else {
+                mainApp
+                    .transition(.opacity.combined(with: .scale(scale: 1.02)))
             }
         }
         .animation(OnePercentMotion.navigation, value: profiles.isEmpty)
         .task {
-            StarterContent.seedIfNeeded(in: context)
             presentReviewIfDue()
         }
         .task {
@@ -74,8 +49,61 @@ struct RootView: View {
             clock.refresh()
             presentReviewIfDue()
         }
+    }
+
+    private var mainApp: some View {
+        ZStack {
+            NavigationStack(path: $path) {
+                ZStack(alignment: .bottom) {
+                    tabContent
+                        .id(tab)
+                        .transition(.morph)
+
+                    FloatingTabDock(selection: $tab)
+                }
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Goal.self) { goal in
+                    GoalDetailView(goal: goal)
+                }
+            }
+
+            if let focus {
+                FocusTimerView(
+                    sessionTitle: focus.isTwoMinute ? "2-minute version · 1%" : "Focus session · 1%",
+                    subtitle: "\(focus.habit.anchorCue) · \(focus.isTwoMinute ? focus.habit.twoMinuteFallback : focus.habit.title)",
+                    duration: focus.duration,
+                    upNext: upNext(after: focus.habit)
+                ) { outcome in
+                    finishFocus(focus, outcome: outcome)
+                }
+                .id(focus.id)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 1.04)),
+                    removal: .opacity.combined(with: .scale(scale: 0.96))
+                ))
+                .zIndex(2)
+            }
+
+            MomentumReader { profile, engine in
+                ZStack {
+                    ReminderSync(profile: profile, engine: engine, habits: habits)
+                    if focus == nil {
+                        MilestoneCelebration(profile: profile, engine: engine)
+                    }
+                }
+            }
+            .zIndex(3)
+        }
         .fullScreenCover(isPresented: $isReviewPresented) {
             SundayReviewView()
+        }
+        .sheet(item: $focusSetup) { habit in
+            FocusSetupSheet(habit: habit) { minutes, twoMinute in
+                focusSetup = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    beginFocus(habit, seconds: twoMinute ? 120 : minutes * 60, twoMinute: twoMinute)
+                }
+            }
         }
     }
 
@@ -96,12 +124,30 @@ struct RootView: View {
 
     // MARK: Focus Timer
 
+    /// Full sessions open the setup sheet first; 2-minute versions start straight away.
     private func startFocus(_ habit: Habit, twoMinute: Bool) {
-        let seconds = twoMinute ? 120 : (habit.timerSeconds ?? 25 * 60)
         HapticsEngine.shared.selection()
+        if twoMinute {
+            beginFocus(habit, seconds: 120, twoMinute: true)
+        } else {
+            focusSetup = habit
+        }
+    }
+
+    private func beginFocus(_ habit: Habit, seconds: Int, twoMinute: Bool) {
         withAnimation(OnePercentMotion.navigation) {
             focus = FocusRequest(habit: habit, duration: TimeInterval(seconds), isTwoMinute: twoMinute)
         }
+    }
+
+    /// The next habit later today that hasn't been done yet.
+    private func upNext(after habit: Habit) -> String? {
+        let key = DayKey.string(for: .now, calendar: .current)
+        return habits
+            .filter { $0.id != habit.id && $0.timeSlot >= habit.timeSlot && $0.kind(on: key)?.isVote != true }
+            .sorted { $0.timeSlot < $1.timeSlot }
+            .first
+            .map { "\($0.title) · \(TimeSlot.label($0.timeSlot))" }
     }
 
     private func finishFocus(_ request: FocusRequest, outcome: FocusTimerOutcome) {

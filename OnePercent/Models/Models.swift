@@ -19,6 +19,8 @@ final class UserProfile {
     var blockers: [String] = []
     /// The user opted in to the morning cue and the evening streak guard.
     var remindersEnabled: Bool = false
+    /// Milestones whose unlock moment has already been shown.
+    var celebratedMilestones: [String] = []
 
     init(
         name: String = "",

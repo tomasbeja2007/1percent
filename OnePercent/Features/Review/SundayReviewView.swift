@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// The 60-second Sunday 1% Review: three cards (the week, the most skipped
-/// habit with one-tap fixes, next week's pace) and "Lock in next week".
+/// The 60-second Sunday 1% Review as three story cards: your week, the most
+/// skipped habit with one-tap fixes, and next week's pace. Swipe or tap Next.
 struct SundayReviewView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -22,7 +22,7 @@ struct SundayReviewView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 progressBar
-                    .padding(.top, 12)
+                    .padding(.top, 10)
 
                 HStack {
                     Text("Sunday Review").eyebrowStyle()
@@ -31,13 +31,12 @@ struct SundayReviewView: View {
                         finish(profile: profile)
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(OnePercentTheme.pearl)
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Close")
                 }
-                .padding(.top, 14)
 
                 TabView(selection: $page.animation(OnePercentMotion.navigation)) {
                     weekCard(insight).tag(0)
@@ -46,38 +45,34 @@ struct SundayReviewView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
 
-                Button {
-                    if page < 2 {
+                if page < 2 {
+                    Button("Next") {
                         HapticsEngine.shared.selection()
                         withAnimation(OnePercentMotion.navigation) { page += 1 }
-                    } else {
+                    }
+                    .buttonStyle(.glow)
+                    .padding(.bottom, 8)
+                } else {
+                    Button("Lock in next week") {
                         HapticsEngine.shared.dayComplete()
                         finish(profile: profile)
                     }
-                } label: {
-                    Text(page < 2 ? "Next" : "Lock in next week")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(OnePercentTheme.obsidian)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 58)
-                        .background(Capsule().fill(OnePercentTheme.pearlFill))
-                        .contentTransition(.opacity)
+                    .buttonStyle(.pearl)
+                    .padding(.bottom, 8)
                 }
-                .buttonStyle(.pressable)
-                .padding(.bottom, 8)
             }
             .padding(.horizontal, OnePercentTheme.Spacing.screen)
         }
-        .background(OnePercentTheme.obsidian.ignoresSafeArea())
+        .hazeBackground(0.5)
         .preferredColorScheme(.dark)
     }
 
     private var progressBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { index in
                 Capsule()
                     .fill(index <= page ? OnePercentTheme.pearl : Color.white.opacity(0.14))
-                    .frame(height: 3)
+                    .frame(height: 2)
             }
         }
         .animation(OnePercentMotion.navigation, value: page)
@@ -86,73 +81,79 @@ struct SundayReviewView: View {
     // MARK: Cards
 
     private func weekCard(_ insight: MomentumEngine.WeeklyInsight) -> some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 20) {
             Text(insight.headline.replacingOccurrences(of: ". ", with: ".\n"))
-                .font(.system(size: 40, weight: .semibold))
+                .font(.system(size: 34, weight: .regular, design: .serif))
                 .foregroundStyle(OnePercentTheme.pearl)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 22) {
-                ObsidianOrbView(.heroToday, progress: 0, light: 1, pearl: 1)
-                    .scaleEffect(0.62)
-                    .frame(width: 136, height: 136)
-
-                VStack(alignment: .leading, spacing: 14) {
-                    reviewStat("\(insight.daysWon)/\(insight.days)", "Days Won")
-                    reviewStat("\(insight.votesCast)", "Votes Cast")
-                    reviewStat("\(Int((insight.neverMissedTwiceRate * 100).rounded()))%", "Never Missed Twice")
+            HStack(spacing: 16) {
+                ObsidianOrbView(.heroToday, progress: insight.winRate, light: 1, pearl: insight.winRate)
+                    .scaleEffect(0.42)
+                    .frame(width: 92, height: 92)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(insight.percent)%")
+                        .font(.opNumber(30))
+                        .monospacedDigit()
+                        .foregroundStyle(OnePercentTheme.pearl)
+                    Text("of this week’s votes cast")
+                        .font(.system(size: 13))
+                        .foregroundStyle(OnePercentTheme.silver)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(18)
-            .obsidianCard()
+
+            StatStrip(items: [
+                ("\(insight.daysWon)/\(insight.days)", "Days won"),
+                ("\(insight.votesCast)", "Votes cast"),
+                ("\(Int((insight.neverMissedTwiceRate * 100).rounded()))%", "Never missed twice")
+            ], valueSize: 20)
 
             Spacer(minLength: 0)
         }
-        .padding(.top, 22)
-    }
-
-    private func reviewStat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(.system(size: 26, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(OnePercentTheme.pearl)
-            Text(label)
-                .font(.system(size: 14))
-                .foregroundStyle(OnePercentTheme.pearl.opacity(0.85))
-        }
+        .padding(.top, 14)
     }
 
     private func skippedCard(_ insight: MomentumEngine.WeeklyInsight) -> some View {
         let skipped = insight.mostSkipped
         let habit = habits.first { $0.id == skipped?.habit.id }
 
-        return VStack(alignment: .leading, spacing: 22) {
+        return VStack(alignment: .leading, spacing: 20) {
             Text(skipped == nil ? "Nothing slipped." : "One small tweak.")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.system(size: 34, weight: .regular, design: .serif))
                 .foregroundStyle(OnePercentTheme.pearl)
 
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Most skipped this week").eyebrowStyle()
+            VStack(alignment: .leading, spacing: 14) {
+                SectionLabel(title: "Most skipped this week", symbol: "arrow.uturn.down")
 
                 if let skipped, let habit {
-                    Text("\(habit.title) · Missed \(skipped.misses)× around \(TimeSlot.label(habit.timeSlot))")
-                        .font(.system(size: 17))
-                        .foregroundStyle(OnePercentTheme.pearl)
-                        .fixedSize(horizontal: false, vertical: true)
-
                     HStack(spacing: 12) {
+                        IconTile(symbol: habit.goal?.iconName ?? "circle", size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(habit.title)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(OnePercentTheme.pearl)
+                            Text("Missed \(skipped.misses)× · usually around \(TimeSlot.label(habit.timeSlot))")
+                                .font(.system(size: 12))
+                                .monospacedDigit()
+                                .foregroundStyle(OnePercentTheme.silver)
+                        }
+                    }
+
+                    let target = suggestedSlot(for: habit.timeSlot)
+                    VStack(spacing: 8) {
                         fixButton(
-                            title: appliedFix == .shrunk ? "Shrunk ✓" : "Shrink to 2 min",
+                            title: appliedFix == .shrunk ? "Shrunk to \(habit.title)" : "Shrink to 2 min",
+                            detail: appliedFix == .shrunk ? "Your daily step is now the 2-minute version." : habit.twoMinuteFallback,
+                            symbol: "arrow.down.right.and.arrow.up.left",
                             isApplied: appliedFix == .shrunk
                         ) {
                             HabitActions.shrinkToTwoMinutes(habit, in: context)
                             appliedFix = .shrunk
                         }
-                        let target = suggestedSlot(for: habit.timeSlot)
                         fixButton(
-                            title: appliedFix == .moved(target) ? "Moved ✓" : "Move to \(TimeSlot.label(target))",
+                            title: appliedFix == .moved(target) ? "Moved to \(TimeSlot.label(target))" : "Move to \(TimeSlot.label(target))",
+                            detail: "Reminders follow the new time.",
+                            symbol: "clock.arrow.circlepath",
                             isApplied: appliedFix == .moved(target)
                         ) {
                             HabitActions.move(habit, toMinutes: target, in: context)
@@ -162,42 +163,42 @@ struct SundayReviewView: View {
                     .disabled(appliedFix != nil)
                 } else {
                     Text("Every habit got a vote or a protected day. Keep the system exactly as it is.")
-                        .font(.system(size: 17))
-                        .foregroundStyle(OnePercentTheme.pearl)
+                        .font(.system(size: 15))
+                        .foregroundStyle(OnePercentTheme.pearl.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .obsidianCard()
 
             Spacer(minLength: 0)
         }
-        .padding(.top, 22)
+        .padding(.top, 14)
     }
 
-    private func fixButton(title: String, isApplied: Bool, action: @escaping () -> Void) -> some View {
+    private func fixButton(title: String, detail: String, symbol: String, isApplied: Bool,
+                           action: @escaping () -> Void) -> some View {
         Button {
             HapticsEngine.shared.checkIn()
             withAnimation(OnePercentMotion.checkIn, action)
         } label: {
-            Text(title)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(isApplied ? OnePercentTheme.obsidian : OnePercentTheme.pearl)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(isApplied ? AnyShapeStyle(OnePercentTheme.pearlFill) : AnyShapeStyle(Color.white.opacity(0.06)))
+            HStack(spacing: 12) {
+                IconTile(symbol: isApplied ? "checkmark" : symbol, size: 30, filled: isApplied)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(OnePercentTheme.pearl)
+                        .lineLimit(1)
+                    Text(detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(OnePercentTheme.silver)
+                        .lineLimit(1)
                 }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
-                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 56)
+            .obsidianGlass(RoundedRectangle(cornerRadius: OnePercentTheme.Radius.control, style: .continuous))
         }
-        .buttonStyle(.pressable)
+        .buttonStyle(PressableStyle(pressedScale: 0.98))
     }
 
     private func paceCard(engine: MomentumEngine) -> some View {
@@ -206,33 +207,29 @@ struct SundayReviewView: View {
         let onTrack = months <= MomentumEngine.journeyMonths
         let goalsText = count == 1 ? "your goal" : "all \(count) goals"
 
-        return VStack(alignment: .leading, spacing: 22) {
+        return VStack(alignment: .leading, spacing: 20) {
             Text(onTrack ? "On track." : "Smaller steps.")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.system(size: 34, weight: .regular, design: .serif))
                 .foregroundStyle(OnePercentTheme.pearl)
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Next week").eyebrowStyle()
-                Text(count == 0
-                     ? "Add a goal to start forecasting."
-                     : onTrack
-                        ? "At this pace, you stay on track for \(goalsText)."
-                        : "At this pace, \(goalsText) take \(months) months. Lean on the 2-minute versions to close the gap.")
-                    .font(.system(size: 17))
-                    .foregroundStyle(OnePercentTheme.pearl)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Current streak: \(engine.currentStreak) · Day \(engine.dayNumber)")
-                    .font(.system(size: 15))
-                    .monospacedDigit()
-                    .foregroundStyle(OnePercentTheme.silver)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .obsidianCard()
+            Text(count == 0
+                 ? "Add a goal to start forecasting."
+                 : onTrack
+                    ? "At this pace, you stay on track for \(goalsText), in about \(months) months."
+                    : "At this pace, \(goalsText) take \(months) months. Lean on the 2-minute versions to close the gap.")
+                .font(.system(size: 16))
+                .foregroundStyle(OnePercentTheme.pearl.opacity(0.9))
+                .fixedSize(horizontal: false, vertical: true)
+
+            StatStrip(items: [
+                ("\(engine.currentStreak)", "Day streak"),
+                ("\(engine.dayNumber)", "Day"),
+                ("\(months) mo", "To every goal")
+            ], valueSize: 20)
 
             Spacer(minLength: 0)
         }
-        .padding(.top, 22)
+        .padding(.top, 14)
     }
 
     // MARK: Actions

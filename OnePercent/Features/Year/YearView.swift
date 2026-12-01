@@ -1,38 +1,64 @@
 import SwiftData
 import SwiftUI
 
-/// Tab 3, Year: the 12 monthly orbs of the journey, the stats strip,
-/// milestone orbs, the live pace forecast and the Sunday Review entry.
+/// Tab 3, Year: no orbs here. The stats strip, a 12-month bar chart, the last
+/// eight weeks as a day grid, milestones as a short list, the pace forecast
+/// and the Sunday Review entry.
 struct YearView: View {
     let onOpenReview: () -> Void
 
     @Query private var goals: [Goal]
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+    @State private var isEditingReminders = false
 
     var body: some View {
-        MomentumReader { _, engine in
+        MomentumReader { profile, engine in
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Year")
-                            .font(.opLargeTitle)
-                            .foregroundStyle(OnePercentTheme.pearl)
-                        Text("Your 12-month journey")
-                            .font(.system(size: 17))
-                            .foregroundStyle(OnePercentTheme.silver)
+                VStack(alignment: .leading, spacing: 18) {
+                    header(engine: engine)
+
+                    StatStrip(items: [
+                        ("\(engine.daysWon)", "Days won"),
+                        ("\(engine.votesCast)", "Votes cast"),
+                        ("\(Int((engine.neverMissedTwiceRate * 100).rounded()))%", "Never missed twice")
+                    ])
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionLabel(title: "Months", symbol: "chart.bar")
+                        MonthBars(stats: engine.monthlyOrbStats())
                     }
 
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(engine.monthlyOrbStats()) { stat in
-                            MonthOrbCell(stat: stat)
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionLabel(title: "Last 8 weeks", symbol: "square.grid.3x3")
+                        WeeksGrid(engine: engine)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        let unlocked = engine.milestones.filter(\.isUnlocked).count
+                        SectionLabel(title: "Milestones · \(unlocked) of \(engine.milestones.count)", symbol: "seal")
+                            .padding(.bottom, 4)
+                        ForEach(engine.milestones) { milestone in
+                            MilestoneRow(milestone: milestone)
                         }
                     }
 
-                    stats(engine: engine)
-                    milestones(engine: engine)
                     forecast(engine: engine)
-                    reviewButton
+
+                    HStack(spacing: 8) {
+                        Button(action: onOpenReview) {
+                            Label("Sunday Review", systemImage: "calendar")
+                        }
+                        .buttonStyle(.glow)
+                        Button {
+                            HapticsEngine.shared.selection()
+                            isEditingReminders = true
+                        } label: {
+                            Label(profile.remindersEnabled ? "Reminders on" : "Reminders", systemImage: "bell")
+                        }
+                        .buttonStyle(.glow)
+                    }
+                    .sheet(isPresented: $isEditingReminders) {
+                        ReminderSettingsSheet(profile: profile)
+                    }
 
                     #if DEBUG
                     NavigationLink {
@@ -42,61 +68,30 @@ struct YearView: View {
                         Text("Motion Sandbox (debug builds only)")
                             .font(.opCaption)
                             .foregroundStyle(OnePercentTheme.dim)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     #endif
                 }
                 .padding(.horizontal, OnePercentTheme.Spacing.screen)
-                .padding(.top, 8)
+                .padding(.top, 6)
                 .padding(.bottom, OnePercentTheme.Spacing.dockClearance)
             }
             .scrollIndicators(.hidden)
+            .hazeBackground()
         }
     }
 
-    private func stats(engine: MomentumEngine) -> some View {
-        HStack(spacing: 0) {
-            StatColumn(value: "\(engine.daysWon)", label: "Days Won")
-            StatColumn(value: "\(engine.votesCast)", label: "Votes Cast")
-            StatColumn(value: "\(Int((engine.neverMissedTwiceRate * 100).rounded()))%", label: "Never Missed Twice")
-        }
-        .padding(.vertical, 18)
-        .padding(.horizontal, 8)
-        .obsidianCard()
-    }
-
-    private func milestones(engine: MomentumEngine) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Milestones")
-                .font(.opTitle)
+    private func header(engine: MomentumEngine) -> some View {
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).year()
+        let last = engine.day(offset: -1, from: engine.journeyEnd)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("\(engine.startDay.formatted(style)) – \(last.formatted(style)) · Day \(engine.dayNumber)")
+                .eyebrowStyle()
+                .monospacedDigit()
+                .frame(height: 30)
+            Text("Your year")
+                .font(.opDisplay)
                 .foregroundStyle(OnePercentTheme.pearl)
-
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(engine.milestones) { milestone in
-                    VStack(spacing: 8) {
-                        ObsidianOrbView(
-                            .medallion,
-                            progress: milestone.isUnlocked ? 0 : milestone.progress,
-                            light: milestone.isUnlocked ? 1 : 0,
-                            pearl: milestone.isUnlocked ? 1 : 0
-                        ) {
-                            Image(systemName: milestone.isUnlocked ? milestone.kind.symbol : "lock.fill")
-                                .font(.system(size: milestone.isUnlocked ? 22 : 17, weight: .semibold))
-                                .foregroundStyle(milestone.isUnlocked ? OnePercentTheme.obsidian.opacity(0.85)
-                                                                      : OnePercentTheme.silver)
-                                .allowsHitTesting(false)
-                        }
-                        Text(milestone.kind.title)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(milestone.isUnlocked ? OnePercentTheme.pearl : OnePercentTheme.silver)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(milestone.kind.title), \(milestone.isUnlocked ? "unlocked" : "\(milestone.current) of \(milestone.target)")")
-                }
-            }
         }
     }
 
@@ -105,87 +100,142 @@ struct YearView: View {
         let months = engine.projectedCompletionMonths
         let goalsText = count == 1 ? "your goal" : "all \(count) goals"
 
-        return HStack(spacing: 12) {
+        return HStack(spacing: 10) {
             Image(systemName: "sparkles")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(OnePercentTheme.pearl)
-            Text(count == 0 ? "Add a goal to see your pace." : "At this pace, you’ll hit \(goalsText) in \(months) months.")
-                .font(.system(size: 15))
+            Text(count == 0 ? "Add a goal to see your pace." : "At this pace, you’ll reach \(goalsText) in \(months) months.")
+                .font(.system(size: 13))
                 .monospacedDigit()
                 .foregroundStyle(OnePercentTheme.pearl)
                 .contentTransition(.numericText(value: Double(months)))
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 52)
-        .obsidianGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .obsidianGlass(RoundedRectangle(cornerRadius: OnePercentTheme.Radius.control, style: .continuous))
         .animation(OnePercentMotion.checkIn, value: months)
     }
+}
 
-    private var reviewButton: some View {
-        Button(action: onOpenReview) {
-            HStack {
-                Image(systemName: "calendar")
-                Text("60-Second Sunday Review")
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(OnePercentTheme.silver)
+/// Twelve bars, one per month of the journey: past months by win rate, the
+/// current month by days won so far over its length.
+private struct MonthBars: View {
+    let stats: [MomentumEngine.MonthOrbStat]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(stats) { stat in
+                let isCurrent = stat.state == .current
+                let value: Double = switch stat.state {
+                case .past: stat.winRate
+                case .current: Double(stat.daysWon) / Double(max(1, stat.daysInMonth))
+                case .upcoming: 0
+                }
+
+                VStack(spacing: 5) {
+                    Text(isCurrent ? "\(stat.daysWon)" : " ")
+                        .font(.system(size: 9, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(OnePercentTheme.pearl)
+                    GeometryReader { proxy in
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(isCurrent ? OnePercentTheme.pearl
+                                                : (stat.state == .past ? OnePercentTheme.silver.opacity(0.7) : Color.white.opacity(0.08)))
+                                .frame(height: max(3, proxy.size.height * value))
+                                .shadow(color: .white.opacity(isCurrent ? 0.35 : 0), radius: 5)
+                        }
+                    }
+                    .frame(height: 64)
+                    Text(stat.monthStart.formatted(.dateTime.month(.narrow)))
+                        .font(.system(size: 10, weight: isCurrent ? .semibold : .regular))
+                        .foregroundStyle(isCurrent ? OnePercentTheme.pearl : OnePercentTheme.dim)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(stat.monthStart.formatted(.dateTime.month(.wide))), \(stat.daysWon) days won")
             }
-            .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(OnePercentTheme.pearl)
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .obsidianGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(PressableStyle(pressedScale: 0.98))
+        .animation(OnePercentMotion.checkIn, value: stats.map(\.daysWon))
     }
 }
 
-private struct MonthOrbCell: View {
-    let stat: MomentumEngine.MonthOrbStat
+/// The last eight weeks as a grid of days, one column per week.
+private struct WeeksGrid: View {
+    let engine: MomentumEngine
 
     var body: some View {
-        let isCurrent = stat.state == .current
-        let isPast = stat.state == .past
+        let thisWeek = engine.week(containing: engine.today)
+        let firstDay = engine.day(offset: -49, from: thisWeek.first ?? engine.today)
+        let weekdays = thisWeek.map { $0.formatted(.dateTime.weekday(.narrow)) }
 
-        VStack(spacing: 2) {
-            ObsidianOrbView(
-                .monthly(totalTicks: isCurrent ? stat.daysInMonth : 0, litTicks: stat.daysWon),
-                light: isCurrent ? 1 : (isPast ? stat.winRate : 0),
-                pearl: isCurrent ? 1 : (isPast ? stat.winRate * 0.6 : 0)
-            )
-            Text(stat.monthStart.formatted(.dateTime.month(.abbreviated)))
-                .font(.system(size: 16, weight: isCurrent ? .semibold : .regular))
-                .foregroundStyle(isCurrent ? OnePercentTheme.pearl : OnePercentTheme.silver.opacity(isPast ? 0.9 : 0.6))
-            Text(isCurrent ? "\(stat.daysWon)/\(stat.daysInMonth)" : (isPast ? "\(Int((stat.winRate * 100).rounded()))%" : " "))
-                .font(.system(size: 13))
-                .monospacedDigit()
-                .foregroundStyle(OnePercentTheme.pearl.opacity(isCurrent ? 0.85 : 0.55))
-                .contentTransition(.numericText(value: Double(stat.daysWon)))
-                .animation(OnePercentMotion.checkIn, value: stat.daysWon)
+        HStack(alignment: .top, spacing: 6) {
+            VStack(spacing: 4) {
+                ForEach(Array(weekdays.enumerated()), id: \.offset) { index, letter in
+                    Text(index % 2 == 0 ? letter : " ")
+                        .font(.system(size: 9))
+                        .foregroundStyle(OnePercentTheme.dim)
+                        .frame(height: 14)
+                }
+            }
+            ForEach(0..<8, id: \.self) { week in
+                VStack(spacing: 4) {
+                    ForEach(0..<7, id: \.self) { weekday in
+                        let day = engine.day(offset: week * 7 + weekday, from: firstDay)
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(fill(for: day))
+                            .frame(height: 14)
+                            .overlay {
+                                if engine.calendar.isDate(day, inSameDayAs: engine.today) {
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .strokeBorder(OnePercentTheme.pearl.opacity(0.75), lineWidth: 1)
+                                }
+                            }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Last eight weeks, \(engine.daysWon) days won")
+    }
+
+    private func fill(for day: Date) -> Color {
+        guard day >= engine.startDay, day <= engine.today else { return Color.white.opacity(0.03) }
+        let progress = engine.progress(on: day)
+        if progress >= 1 { return OnePercentTheme.pearl }
+        if progress > 0 { return OnePercentTheme.pearl.opacity(0.18 + 0.4 * progress) }
+        return Color.white.opacity(0.07)
     }
 }
 
-struct StatColumn: View {
-    let value: String
-    let label: String
+private struct MilestoneRow: View {
+    let milestone: MomentumEngine.Milestone
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.system(size: 26, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(OnePercentTheme.pearl)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.system(size: 13))
-                .foregroundStyle(OnePercentTheme.silver)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+        HStack(spacing: 12) {
+            IconTile(symbol: milestone.isUnlocked ? milestone.kind.symbol : "lock.fill", size: 30, filled: milestone.isUnlocked)
+            Text(milestone.kind.title)
+                .font(.opRowTitle)
+                .foregroundStyle(milestone.isUnlocked ? OnePercentTheme.pearl : OnePercentTheme.silver)
+            Spacer(minLength: 8)
+            if milestone.isUnlocked {
+                Text("Unlocked")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(OnePercentTheme.silver)
+            } else {
+                PearlProgressBar(progress: milestone.progress, color: OnePercentTheme.silver)
+                    .frame(width: 80, height: 3)
+                Text("\(milestone.current)/\(milestone.target)")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(OnePercentTheme.silver)
+                    .frame(minWidth: 40, alignment: .trailing)
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 }
@@ -197,6 +247,15 @@ extension MomentumEngine.MilestoneKind {
         case .fourteenDaySpark: "sparkles"
         case .thirtyDays: "flame.fill"
         case .hundredDays: "crown.fill"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .firstStep: "Your first vote. The hardest one is done."
+        case .fourteenDaySpark: "Fourteen days won. The habit is catching."
+        case .thirtyDays: "Thirty days won. This is becoming who you are."
+        case .hundredDays: "One hundred days won. Small steps, massive shift."
         }
     }
 }

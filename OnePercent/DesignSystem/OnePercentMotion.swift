@@ -23,6 +23,9 @@ enum OnePercentMotion {
     /// Slow, soft spring for the 100% day "breath".
     static let breathSpring = Spring(response: 0.62, dampingRatio: 0.88)
 
+    /// Charts drawing themselves in during onboarding.
+    static let draw = Animation.spring(response: 1.6, dampingFraction: 1)
+
     /// Press-down on a live orb (finger contact) and its release.
     static let press = Animation.spring(response: 0.22, dampingFraction: 0.82)
     static let release = Animation.spring(response: 0.38, dampingFraction: 0.58)
@@ -79,22 +82,4 @@ extension AnyTransition {
             )
         )
     }
-}
-
-// MARK: - Press feedback
-
-/// Buttons sink to 96% under the finger and spring back on release.
-struct PressableStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.96
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .animation(configuration.isPressed ? OnePercentMotion.press : OnePercentMotion.release,
-                       value: configuration.isPressed)
-    }
-}
-
-extension ButtonStyle where Self == PressableStyle {
-    static var pressable: PressableStyle { PressableStyle() }
 }

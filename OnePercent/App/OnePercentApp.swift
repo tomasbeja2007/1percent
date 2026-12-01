@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct OnePercentApp: App {
     @State private var clock = DayClock()
+    @State private var purchases = PurchaseManager()
 
     init() {
         HapticsEngine.shared.prepare()
@@ -13,6 +14,7 @@ struct OnePercentApp: App {
         WindowGroup {
             RootView()
                 .environment(clock)
+                .environment(purchases)
                 .preferredColorScheme(.dark)
                 .tint(OnePercentTheme.pearl)
         }

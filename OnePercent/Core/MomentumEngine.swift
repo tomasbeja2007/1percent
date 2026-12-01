@@ -90,6 +90,18 @@ struct MomentumEngine {
         !habits.isEmpty && votes(on: day) == habits.count
     }
 
+    /// Share of habits voted on a given day (0...1).
+    func progress(on day: Date) -> Double {
+        habits.isEmpty ? 0 : Double(votes(on: day)) / Double(habits.count)
+    }
+
+    /// The seven days of the calendar week containing `day`, in the user's
+    /// own first-weekday order.
+    func week(containing day: Date) -> [Date] {
+        guard let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { return [day] }
+        return (0..<7).map { self.day(offset: $0, from: start) }
+    }
+
     var votesToday: Int { votes(on: today) }
 
     var todayProgress: Double {

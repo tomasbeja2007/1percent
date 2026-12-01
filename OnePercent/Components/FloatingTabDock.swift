@@ -22,11 +22,11 @@ enum AppTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// Floating matte dark-glass dock pinned above the home indicator.
-/// The active pill slides between tabs with `matchedGeometryEffect`.
+/// Compact floating dark-glass dock above the home indicator. The active
+/// highlight slides between tabs with `matchedGeometryEffect`.
 struct FloatingTabDock: View {
     @Binding var selection: AppTab
-    @Namespace private var pill
+    @Namespace private var highlight
 
     var body: some View {
         HStack(spacing: 0) {
@@ -34,19 +34,20 @@ struct FloatingTabDock: View {
                 button(for: tab)
             }
         }
-        .padding(6)
+        .padding(4)
         .background {
             ZStack {
-                Capsule().fill(.ultraThinMaterial)
-                Capsule().fill(OnePercentTheme.dockFill.opacity(0.78))
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(OnePercentTheme.dockFill.opacity(0.82))
             }
             .environment(\.colorScheme, .dark)
         }
         .overlay {
-            Capsule().strokeBorder(OnePercentTheme.hairline, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(OnePercentTheme.hairline, lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.55), radius: 24, y: 12)
-        .padding(.horizontal, 16)
+        .shadow(color: .black.opacity(0.6), radius: 20, y: 10)
+        .padding(.horizontal, 22)
         .padding(.bottom, 2)
     }
 
@@ -60,26 +61,25 @@ struct FloatingTabDock: View {
                 selection = tab
             }
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
-                    .frame(height: 22)
+                    .frame(height: 19)
                 Text(tab.title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(isActive ? OnePercentTheme.pearl : OnePercentTheme.silver.opacity(0.62))
+            .foregroundStyle(isActive ? OnePercentTheme.pearl : OnePercentTheme.silver.opacity(0.55))
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
+            .frame(height: 46)
             .background {
                 if isActive {
-                    Capsule()
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(Color.white.opacity(0.08))
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-                        .matchedGeometryEffect(id: "activePill", in: pill)
+                        .matchedGeometryEffect(id: "activeTab", in: highlight)
                 }
             }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(tab.title)

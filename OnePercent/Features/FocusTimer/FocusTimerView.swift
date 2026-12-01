@@ -3,12 +3,14 @@ import SwiftUI
 /// Countdown state that survives pausing. Remaining time is always derived
 /// from the wall clock, so the display never drifts from real time.
 struct FocusClock: Equatable {
-    let duration: TimeInterval
+    private(set) var duration: TimeInterval
+    let startedAt: Date
     private(set) var endDate: Date?
     private(set) var pausedRemaining: TimeInterval?
 
     init(duration: TimeInterval, startingAt now: Date = .now) {
         self.duration = max(duration, 1)
+        self.startedAt = now
         self.endDate = now.addingTimeInterval(self.duration)
     }
 
@@ -17,6 +19,11 @@ struct FocusClock: Equatable {
     func remaining(at now: Date) -> TimeInterval {
         if let endDate { return max(0, endDate.timeIntervalSince(now)) }
         return pausedRemaining ?? duration
+    }
+
+    /// When the session will end if it keeps running from `now`.
+    func projectedEnd(at now: Date) -> Date {
+        endDate ?? now.addingTimeInterval(pausedRemaining ?? duration)
     }
 
     mutating func pause(at now: Date = .now) {
@@ -30,6 +37,16 @@ struct FocusClock: Equatable {
         endDate = now.addingTimeInterval(pausedRemaining ?? duration)
         pausedRemaining = nil
     }
+
+    /// "+1 min": extends the session and its total length.
+    mutating func extend(by seconds: TimeInterval) {
+        duration += seconds
+        if let endDate {
+            self.endDate = endDate.addingTimeInterval(seconds)
+        } else {
+            pausedRemaining = (pausedRemaining ?? 0) + seconds
+        }
+    }
 }
 
 enum FocusTimerOutcome {
@@ -41,7 +58,7 @@ enum FocusTimerOutcome {
     case ended
 }
 
-/// Full-screen obsidian Focus / Study Timer.
+/// Full-screen Focus Timer.
 ///
 /// At 00:00 the Bubble Pop plays: the bubble compresses to 0.96 over 90ms,
 /// snaps to 1.05 → 1.0 on the bubble-pop spring, a hairline pearl shockwave
@@ -50,66 +67,89 @@ enum FocusTimerOutcome {
 struct FocusTimerView: View {
     let sessionTitle: String
     let subtitle: String
+    var upNext: String?
     let onFinish: (FocusTimerOutcome) -> Void
 
     @State private var clock: FocusClock
     @State private var popTrigger = 0
     @State private var hasFinished = false
+    @State private var isConfirmingLeave = false
 
-    init(sessionTitle: String, subtitle: String, duration: TimeInterval,
+    init(sessionTitle: String, subtitle: String, duration: TimeInterval, upNext: String? = nil,
          onFinish: @escaping (FocusTimerOutcome) -> Void) {
         self.sessionTitle = sessionTitle
         self.subtitle = subtitle
+        self.upNext = upNext
         self.onFinish = onFinish
         _clock = State(initialValue: FocusClock(duration: duration))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.top, 8)
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                header
+                    .padding(.top, 4)
 
-            Spacer(minLength: 12)
+                VStack(spacing: 2) {
+                    Text("Focus")
+                        .font(.opDisplay)
+                        .foregroundStyle(OnePercentTheme.pearl)
+                    Text(subtitle)
+                        .font(.system(size: 13))
+                        .foregroundStyle(OnePercentTheme.silver)
+                        .lineLimit(1)
+                }
+                .padding(.top, 6)
 
-            TimelineView(.animation(paused: !clock.isRunning)) { context in
-                let remaining = clock.remaining(at: context.date)
-                bubble(remaining: remaining)
-            }
-
-            Spacer(minLength: 12)
-
-            Text("Bubble pops & auto-checks at 00:00")
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(OnePercentTheme.pearl.opacity(0.9))
-                .padding(.horizontal, 18)
-                .frame(height: 40)
-                .obsidianGlass(Capsule())
-
-            HStack(spacing: 40) {
-                GlassOrbButton(title: clock.isRunning ? "Pause" : "Resume", emphasized: true) {
-                    HapticsEngine.shared.selection()
-                    withAnimation(OnePercentMotion.checkIn) {
-                        if clock.isRunning { clock.pause() } else { clock.resume() }
+                TimelineView(.animation(paused: !clock.isRunning)) { context in
+                    let remaining = clock.remaining(at: context.date)
+                    VStack(spacing: 16) {
+                        bubble(remaining: remaining)
+                            .scaleEffect(0.8)
+                            .frame(height: 270)
+                        controls
+                        facts(now: context.date)
                     }
                 }
-                GlassOrbButton(title: "2m Done") {
-                    finish(.twoMinuteDone)
-                }
-            }
-            .padding(.top, 36)
-            .disabled(hasFinished)
+                .padding(.top, 4)
 
-            Button("End") { finish(.ended) }
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(OnePercentTheme.pearl.opacity(0.85))
-                .frame(minWidth: 88, minHeight: 44)
-                .padding(.top, 18)
-                .padding(.bottom, 8)
-                .disabled(hasFinished)
+                if let upNext {
+                    HStack(spacing: 10) {
+                        Text("Up next").eyebrowStyle()
+                        Text(upNext)
+                            .font(.system(size: 13))
+                            .foregroundStyle(OnePercentTheme.pearl.opacity(0.85))
+                            .lineLimit(1)
+                        Spacer()
+                    }
+                    .padding(.top, 14)
+                }
+
+                Spacer(minLength: 12)
+
+                Text("Bubble pops & auto-checks at 00:00")
+                    .font(.system(size: 11))
+                    .foregroundStyle(OnePercentTheme.silver.opacity(0.8))
+                    .padding(.bottom, 10)
+
+                HoldButton(title: "Hold to end early") { finish(.ended) }
+                    .disabled(hasFinished)
+                    .padding(.bottom, 8)
+            }
+            .padding(.horizontal, OnePercentTheme.Spacing.screen)
+            .blur(radius: isConfirmingLeave ? 8 : 0)
+
+            if isConfirmingLeave {
+                LeaveEarlyCard(
+                    onLeave: { finish(.ended) },
+                    onStay: { withAnimation(OnePercentMotion.navigation) { isConfirmingLeave = false } }
+                )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(1)
+            }
         }
-        .padding(.horizontal, OnePercentTheme.Spacing.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(OnePercentTheme.obsidian.ignoresSafeArea())
+        .hazeBackground(0.6)
         .task(id: clock.endDate) {
             guard clock.isRunning else { return }
             let remaining = clock.remaining(at: .now)
@@ -121,22 +161,73 @@ struct FocusTimerView: View {
 
     private var header: some View {
         ZStack {
-            Text(sessionTitle)
-                .eyebrowStyle(OnePercentTheme.pearl.opacity(0.9))
+            Text(sessionTitle).eyebrowStyle(OnePercentTheme.pearl.opacity(0.85))
             HStack {
                 Button {
-                    finish(.ended)
+                    HapticsEngine.shared.selection()
+                    withAnimation(OnePercentMotion.navigation) { isConfirmingLeave = true }
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(OnePercentTheme.pearl)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Back")
+                .accessibilityLabel("Leave focus")
                 Spacer()
             }
         }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 28) {
+            Button {
+                HapticsEngine.shared.selection()
+                withAnimation(OnePercentMotion.checkIn) { clock.extend(by: 60) }
+            } label: {
+                Text("+1 min")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(OnePercentTheme.pearl)
+                    .frame(width: 72, height: 44)
+            }
+            .buttonStyle(.pressable)
+
+            Button {
+                HapticsEngine.shared.selection()
+                withAnimation(OnePercentMotion.checkIn) {
+                    if clock.isRunning { clock.pause() } else { clock.resume() }
+                }
+            } label: {
+                Image(systemName: clock.isRunning ? "pause.fill" : "play.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(OnePercentTheme.obsidian)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(OnePercentTheme.pearlFill))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(PressableStyle(pressedScale: 0.92))
+            .accessibilityLabel(clock.isRunning ? "Pause" : "Resume")
+
+            Button {
+                finish(.twoMinuteDone)
+            } label: {
+                Text("2m done")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(OnePercentTheme.pearl)
+                    .frame(width: 72, height: 44)
+            }
+            .buttonStyle(.pressable)
+        }
+        .disabled(hasFinished)
+    }
+
+    private func facts(now: Date) -> some View {
+        let style = Date.FormatStyle(date: .omitted, time: .shortened)
+        return StatStrip(items: [
+            (clock.startedAt.formatted(style), "Started"),
+            (clock.projectedEnd(at: now).formatted(style), "Ends"),
+            ("\(Int(clock.duration / 60)) min", "Length")
+        ], valueSize: 17)
     }
 
     private func bubble(remaining: TimeInterval) -> some View {
@@ -144,21 +235,14 @@ struct FocusTimerView: View {
         let fraction = remaining / clock.duration
 
         return ObsidianOrbView(.focusTimer, progress: fraction, light: 0.55 + 0.45 * (1 - fraction)) {
-            VStack(spacing: 6) {
-                Text("Focus Timer")
-                    .eyebrowStyle()
+            VStack(spacing: 4) {
+                Text("Focus timer").eyebrowStyle()
                 Text(Self.format(seconds))
-                    .font(.system(size: 64, weight: .light))
+                    .font(.system(size: 60, weight: .light))
                     .monospacedDigit()
                     .foregroundStyle(OnePercentTheme.pearl)
                     .contentTransition(.numericText(countsDown: true))
                     .animation(OnePercentMotion.checkIn, value: seconds)
-                Text(subtitle)
-                    .font(.system(size: 15))
-                    .foregroundStyle(OnePercentTheme.pearl.opacity(0.8))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 22)
             }
             .allowsHitTesting(false)
         }
@@ -189,6 +273,148 @@ struct FocusTimerView: View {
     static func format(_ totalSeconds: Int) -> String {
         let s = max(0, totalSeconds)
         return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+}
+
+/// Opal-style "Leave early?" card: hold to leave, or keep going.
+private struct LeaveEarlyCard: View {
+    let onLeave: () -> Void
+    let onStay: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "figure.walk.departure")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(OnePercentTheme.pearl)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(OnePercentTheme.glassFill))
+            VStack(spacing: 4) {
+                Text("Leave early?")
+                    .font(.opTitle)
+                    .foregroundStyle(OnePercentTheme.pearl)
+                Text("This session won’t count. The 2-minute version still would.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(OnePercentTheme.silver)
+                    .multilineTextAlignment(.center)
+            }
+            HoldButton(title: "Hold to leave", action: onLeave)
+            Button("Keep going", action: onStay)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(OnePercentTheme.pearl)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .padding(18)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(OnePercentTheme.raised)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(OnePercentTheme.hairline, lineWidth: 1)
+                }
+        }
+        .padding(.horizontal, 10)
+        .padding(.bottom, 6)
+    }
+}
+
+// MARK: - Setup sheet
+
+/// Before a session: choose the length, then hold to start (Opal), or take
+/// the 2-minute version straight away.
+struct FocusSetupSheet: View {
+    let habit: Habit
+    let onStart: (_ minutes: Int, _ twoMinute: Bool) -> Void
+
+    @State private var minutes: Int
+
+    private static let presets = [10, 15, 25, 45, 60]
+
+    init(habit: Habit, onStart: @escaping (_ minutes: Int, _ twoMinute: Bool) -> Void) {
+        self.habit = habit
+        self.onStart = onStart
+        _minutes = State(initialValue: max(1, (habit.timerSeconds ?? 25 * 60) / 60))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 12) {
+                IconTile(symbol: habit.goal?.iconName ?? "timer", size: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(habit.title)
+                        .font(.opTitle)
+                        .foregroundStyle(OnePercentTheme.pearl)
+                        .lineLimit(1)
+                    Text("\(habit.anchorCue) · \(TimeSlot.label(habit.timeSlot))")
+                        .font(.system(size: 12))
+                        .foregroundStyle(OnePercentTheme.silver)
+                }
+            }
+
+            HStack(spacing: 10) {
+                stepButton("minus") { minutes = max(1, minutes - (minutes > 10 ? 5 : 1)) }
+                Text("\(minutes) min")
+                    .font(.opNumber(26))
+                    .monospacedDigit()
+                    .foregroundStyle(OnePercentTheme.pearl)
+                    .contentTransition(.numericText(value: Double(minutes)))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .obsidianGlass(RoundedRectangle(cornerRadius: OnePercentTheme.Radius.control, style: .continuous))
+                stepButton("plus") { minutes = min(180, minutes + (minutes >= 10 ? 5 : 1)) }
+            }
+
+            HStack(spacing: 6) {
+                ForEach(Self.presets, id: \.self) { preset in
+                    Button {
+                        HapticsEngine.shared.selection()
+                        withAnimation(OnePercentMotion.checkIn) { minutes = preset }
+                    } label: {
+                        TagChip(title: "\(preset)m", isOn: minutes == preset)
+                            .frame(minHeight: 36)
+                    }
+                    .buttonStyle(.pressable)
+                }
+            }
+
+            VStack(spacing: 8) {
+                HoldButton(title: "Hold to start", duration: 0.6) {
+                    onStart(minutes, false)
+                }
+                Button {
+                    onStart(2, true)
+                } label: {
+                    Text("Start the 2-minute version: \(habit.twoMinuteFallback)")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(OnePercentTheme.silver)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 8)
+        .presentationDetents([.height(360)])
+        .presentationBackground(OnePercentTheme.raised)
+        .presentationCornerRadius(24)
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+    }
+
+    private func stepButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticsEngine.shared.selection()
+            withAnimation(OnePercentMotion.checkIn, action)
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(OnePercentTheme.pearl)
+                .frame(width: 50, height: 50)
+                .obsidianGlass(RoundedRectangle(cornerRadius: OnePercentTheme.Radius.control, style: .continuous))
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(symbol == "plus" ? "More time" : "Less time")
     }
 }
 

@@ -11,7 +11,7 @@ struct SwipeToFallback<Content: View>: View {
     @State private var isOpen = false
     @State private var isHorizontal: Bool?
 
-    private let reveal: CGFloat = 76
+    private let reveal: CGFloat = 66
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -20,10 +20,11 @@ struct SwipeToFallback<Content: View>: View {
                 action()
             } label: {
                 Text("2m")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(OnePercentTheme.obsidian)
-                    .frame(width: 60, height: 38)
-                    .background(Capsule().fill(OnePercentTheme.pearlFill))
+                    .frame(width: 54, height: 34)
+                    .background(RoundedRectangle(cornerRadius: OnePercentTheme.Radius.control, style: .continuous)
+                        .fill(OnePercentTheme.pearlFill))
             }
             .buttonStyle(.pressable)
             .opacity(Double(min(1, -offset / reveal)))
