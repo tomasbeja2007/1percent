@@ -1,7 +1,10 @@
 // swift-tools-version:5.9
-// The app's model layer as a plain Swift package, so the habit logic, award
-// rules and sunrise math can be built and tested anywhere (`swift test`),
-// including without Xcode. The Xcode app target compiles the same files.
+// Test harness for the app's model layer. Not the app: open OnePercent.xcodeproj
+// at the repository root to build and run One Percent.
+//
+// Sources/OnePercentCore is a symlink to ../../OnePercent/Core, so these tests
+// exercise exactly the files the app compiles. Run from this folder:
+//   swift test
 import PackageDescription
 
 let package = Package(
@@ -11,7 +14,7 @@ let package = Package(
         .library(name: "OnePercentCore", targets: ["OnePercentCore"]),
     ],
     targets: [
-        .target(name: "OnePercentCore", path: "OnePercent/Core"),
+        .target(name: "OnePercentCore", path: "Sources/OnePercentCore"),
         .testTarget(name: "OnePercentCoreTests", dependencies: ["OnePercentCore"], path: "Tests/OnePercentCoreTests"),
     ]
 )

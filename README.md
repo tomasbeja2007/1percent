@@ -6,7 +6,7 @@ A native SwiftUI iPhone app (iOS 17+). The user chooses who they want to become,
 
 ## Open and run
 
-1. Open `OnePercent.xcodeproj` in **Xcode 16 or later**. The project uses Xcode 16's synchronized folders, so every file under `OnePercent/` is part of the app target automatically.
+1. Open **`OnePercent.xcodeproj`** in **Xcode 16 or later** (double-click it, or *File → Open…* and pick the `.xcodeproj` itself, not the folder). The project uses Xcode 16's synchronized folders, so every file under `OnePercent/` is part of the app target automatically.
 2. Choose the **OnePercent** scheme and an iPhone simulator, then press Run.
 3. To run on a device, pick your team under *Signing & Capabilities*. The bundle ID is `app.onepercent.OnePercent`; change it if needed.
 
@@ -27,7 +27,11 @@ In a Debug build, **Settings → Development** shows still renders of the five s
 
 ## Core logic tests (no Xcode needed)
 
-The model layer in `OnePercent/Core` uses only Foundation. It is also a Swift package, so it builds and tests anywhere:
+The model layer in `OnePercent/Core` uses only Foundation. `CoreTests/` wraps it in a small Swift package, linked to the app's own files, so it builds and tests anywhere:
+
+```bash
+cd CoreTests
+```
 
 ```bash
 swift test
@@ -58,7 +62,7 @@ OnePercent/
   Assets.xcassets
 Tools/                   cutout_awards.py cleans award renders; export_catalog.py installs art
 Art/                     Original renders, 1024 px masters, QA contact sheet
-Tests/                   Core unit tests
+CoreTests/               Swift package for running Core unit tests (not the app)
 ```
 
 ## How it maps to the brief
