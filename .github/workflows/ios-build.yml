@@ -1,0 +1,95 @@
+name: iOS build
+
+# Builds the app for the iOS Simulator and runs the MomentumEngine tests on
+# every push, so compile errors show up without opening Xcode. All compiler
+# errors and warnings are collected into one annotation on the run.
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest"; fi
+          xcodebuild -version
+
+      - name: Engine tests
+        working-directory: CoreTests
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee ../core.log
+
+      - name: Build app (iOS Simulator)
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project OnePercent.xcodeproj \
+            -target OnePercent \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=YES \
+            build 2>&1 | tee build.log
+
+      - name: Build app (Release, device SDK)
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project OnePercent.xcodeproj \
+            -target OnePercent \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee release.log
+
+      - name: Report errors and warnings
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import os, re
+
+          def unique(items):
+              seen, out = set(), []
+              for item in items:
+                  if item not in seen:
+                      seen.add(item)
+                      out.append(item)
+              return out
+
+          def encode(text):
+              return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+          root = os.getcwd() + "/"
+          for name in ["core.log", "build.log", "release.log"]:
+              if not os.path.exists(name):
+                  print(f"::notice title={name}::not produced")
+                  continue
+              lines = [l.rstrip().replace(root, "") for l in open(name, errors="ignore")]
+              errors = unique([l for l in lines if re.search(r"(^|\s|:)error: ", l)])
+              warnings = unique([l for l in lines if re.search(r"(^|\s|:)warning: ", l)])
+              failed = any("** BUILD FAILED **" in l for l in lines)
+              if errors:
+                  print(f"::error title={name}: {len(errors)} errors::" + encode("\n".join(errors)[:60000]))
+              elif failed:
+                  tail = "\n".join(lines[-80:])
+                  print(f"::error title={name}: build failed::" + encode(tail[:60000]))
+              else:
+                  print(f"::notice title={name}: no errors::ok")
+              if warnings:
+                  print(f"::warning title={name}: {len(warnings)} warnings::" + encode("\n".join(warnings)[:60000]))
+          EOF
