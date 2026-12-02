@@ -36,13 +36,13 @@ jobs:
         if: always()
         run: |
           set -o pipefail
+          xcodebuild -list -project OnePercent.xcodeproj
           xcodebuild \
             -project OnePercent.xcodeproj \
-            -target OnePercent \
-            -sdk iphonesimulator \
+            -scheme OnePercent \
+            -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
-            -arch arm64 \
             build 2>&1 | tee build.log
 
       - name: Build app (Release, device SDK)

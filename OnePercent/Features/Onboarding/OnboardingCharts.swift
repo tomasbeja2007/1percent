@@ -11,20 +11,24 @@ struct ChartSpace {
     }
 }
 
-/// A sampled curve y = f(x) over part of the unit range.
+/// A curve y = f(x) over part of the unit range. Sampled once at creation and
+/// stored as plain unit points, so the shape stays a simple Sendable value.
 struct CurveShape: Shape {
-    let f: @Sendable (Double) -> Double
-    var from: Double = 0
-    var to: Double = 1
-    var samples = 90
+    let points: [CGPoint]
+
+    init(f: (Double) -> Double, from: Double = 0, to: Double = 1, samples: Int = 90) {
+        points = (0...samples).map { index in
+            let x = from + (to - from) * Double(index) / Double(samples)
+            return CGPoint(x: x, y: f(x))
+        }
+    }
 
     func path(in rect: CGRect) -> Path {
         let space = ChartSpace(rect: rect)
         var path = Path()
-        for index in 0...samples {
-            let x = from + (to - from) * Double(index) / Double(samples)
-            let point = space.point(x, f(x))
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        for (index, point) in points.enumerated() {
+            let mapped = space.point(point.x, point.y)
+            if index == 0 { path.move(to: mapped) } else { path.addLine(to: mapped) }
         }
         return path
     }
@@ -32,23 +36,24 @@ struct CurveShape: Shape {
 
 /// The area between two curves over a range (used for the valley).
 struct BandShape: Shape {
-    let upper: @Sendable (Double) -> Double
-    let lower: @Sendable (Double) -> Double
-    var from: Double = 0
-    var to: Double = 1
-    var samples = 60
+    let upperPoints: [CGPoint]
+    let lowerPoints: [CGPoint]
+
+    init(upper: (Double) -> Double, lower: (Double) -> Double, from: Double = 0, to: Double = 1, samples: Int = 60) {
+        let xs = (0...samples).map { from + (to - from) * Double($0) / Double(samples) }
+        upperPoints = xs.map { CGPoint(x: $0, y: upper($0)) }
+        lowerPoints = xs.map { CGPoint(x: $0, y: lower($0)) }
+    }
 
     func path(in rect: CGRect) -> Path {
         let space = ChartSpace(rect: rect)
         var path = Path()
-        for index in 0...samples {
-            let x = from + (to - from) * Double(index) / Double(samples)
-            let point = space.point(x, upper(x))
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        for (index, point) in upperPoints.enumerated() {
+            let mapped = space.point(point.x, point.y)
+            if index == 0 { path.move(to: mapped) } else { path.addLine(to: mapped) }
         }
-        for index in stride(from: samples, through: 0, by: -1) {
-            let x = from + (to - from) * Double(index) / Double(samples)
-            path.addLine(to: space.point(x, lower(x)))
+        for point in lowerPoints.reversed() {
+            path.addLine(to: space.point(point.x, point.y))
         }
         path.closeSubpath()
         return path

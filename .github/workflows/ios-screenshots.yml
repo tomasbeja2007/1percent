@@ -1,9 +1,9 @@
 name: iOS screenshots
 
 # Debug-only: runs the app in the iOS Simulator with demo data and attaches a
-# small JPEG of each screen to the run as a notice (base64), so screens can be
-# reviewed without a Mac. Run it by hand from the Actions tab, or on pushes to
-# claude/** branches.
+# grayscale JPEG of each screen to the run as numbered base64 notices (each
+# under the 4 KB annotation limit), so screens can be reviewed without a Mac.
+# Run it by hand from the Actions tab, or on pushes to claude/** branches.
 
 on:
   push:
@@ -14,26 +14,53 @@ permissions:
   contents: read
 
 jobs:
-  screenshots:
+  build-app:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-
       - name: Select Xcode
         run: |
           latest=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$latest" ]; then sudo xcode-select -s "$latest"; fi
-          xcodebuild -version
-
       - name: Build for the simulator
         run: |
           set -o pipefail
           xcodebuild -project OnePercent.xcodeproj -target OnePercent -sdk iphonesimulator \
             -configuration Debug CODE_SIGNING_ALLOWED=NO -arch arm64 build | tail -5
+          cd build/Debug-iphonesimulator && zip -qry ../../OnePercent-app.zip OnePercent.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: OnePercent-app.zip
+          retention-days: 1
 
-      - name: Boot an iPhone
+  shots:
+    needs: build-app
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            screens: "today|-demo -tab today;goals|-demo -tab goals;year|-demo -tab year;goal-detail|-demo -screen goal;focus|-demo -screen focus"
+          - shard: 2
+            screens: "focus-setup|-demo -screen setup;review|-demo -screen review;settings|-demo -screen settings;milestone|-demo -screen milestone;ob00-welcome|-onboarding 0"
+          - shard: 3
+            screens: "ob01-name|-onboarding 1;ob02-age|-onboarding 2;ob04-blockers|-onboarding 4;ob05-cliff|-onboarding 5;ob06-plateau|-onboarding 6"
+          - shard: 4
+            screens: "ob07-goals|-onboarding 7;ob08-identity|-onboarding 8;ob09-tune|-onboarding 9;ob10-stacking|-onboarding 10;ob11-nevermiss|-onboarding 11"
+          - shard: 5
+            screens: "ob12-reminders|-onboarding 12;ob13-building|-onboarding 13;ob14-trajectory|-onboarding 14;ob15-pact|-onboarding 15;ob16-paywall|-onboarding 16"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Boot an iPhone and install
         run: |
+          unzip -q OnePercent-app.zip
           runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import sys,json; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; print(r[-1]["identifier"])')
           udid=$(xcrun simctl create shots "iPhone 16 Pro" "$runtime")
           echo "UDID=$udid" >> "$GITHUB_ENV"
@@ -41,53 +68,50 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl ui "$udid" appearance dark
-          xcrun simctl install "$udid" build/Debug-iphonesimulator/OnePercent.app
-
-      - name: Write the capture script
-        run: |
+          xcrun simctl install "$udid" OnePercent.app
           cat > shot.sh <<'EOF'
           #!/bin/bash
-          # shot.sh <name> <launch args...>
-          name="$1"; shift
+          # shot.sh <index>: captures the index-th screen of this shard.
+          entry=$(echo "$SCREENS" | tr ';' '\n' | sed -n "${1}p")
+          [ -z "$entry" ] && exit 0
+          name="${entry%%|*}"; args="${entry#*|}"
           xcrun simctl terminate "$UDID" com.onepercent.app >/dev/null 2>&1 || true
-          xcrun simctl launch "$UDID" com.onepercent.app "$@" >/dev/null
-          sleep 6
+          xcrun simctl launch "$UDID" com.onepercent.app $args >/dev/null
+          sleep 7
           xcrun simctl io "$UDID" screenshot "/tmp/$name.png" >/dev/null 2>&1
-          sips -Z 860 -s format jpeg -s formatOptions 55 "/tmp/$name.png" --out "/tmp/$name.jpg" >/dev/null
-          echo "::notice title=shot:$name::$(base64 -i "/tmp/$name.jpg" | tr -d '\n')"
+          sips -Z 800 --matchTo "/System/Library/ColorSync/Profiles/Generic Gray Profile.icc" \
+            -s format jpeg -s formatOptions 48 "/tmp/$name.png" --out "/tmp/$name.jpg" >/dev/null
+          base64 -i "/tmp/$name.jpg" | tr -d '\n' > "/tmp/$name.b64"
+          split -b 3900 "/tmp/$name.b64" "/tmp/$name.part."
+          parts=(/tmp/$name.part.*)
+          count=${#parts[@]}
+          index=0
+          for part in "${parts[@]}"; do
+            index=$((index + 1))
+            echo "::notice title=shot:$name:$index/$count::$(cat "$part")"
+          done
           EOF
           chmod +x shot.sh
+        env:
+          SCREENS: ${{ matrix.screens }}
 
-      - name: App screens
-        run: |
-          ./shot.sh today -demo -tab today
-          ./shot.sh goals -demo -tab goals
-          ./shot.sh year -demo -tab year
-          ./shot.sh goal-detail -demo -screen goal
-          ./shot.sh focus -demo -screen focus
-          ./shot.sh focus-setup -demo -screen setup
-          ./shot.sh review -demo -screen review
-          ./shot.sh settings -demo -screen settings
-          ./shot.sh milestone -demo -screen milestone
-
-      - name: Onboarding 1
-        run: |
-          ./shot.sh ob00-welcome -onboarding 0
-          ./shot.sh ob01-name -onboarding 1
-          ./shot.sh ob02-age -onboarding 2
-          ./shot.sh ob04-blockers -onboarding 4
-          ./shot.sh ob05-cliff -onboarding 5
-          ./shot.sh ob06-plateau -onboarding 6
-          ./shot.sh ob07-goals -onboarding 7
-          ./shot.sh ob08-identity -onboarding 8
-
-      - name: Onboarding 2
-        run: |
-          ./shot.sh ob09-tune -onboarding 9
-          ./shot.sh ob10-stacking -onboarding 10
-          ./shot.sh ob11-nevermiss -onboarding 11
-          ./shot.sh ob12-reminders -onboarding 12
-          ./shot.sh ob14-trajectory -onboarding 14
-          ./shot.sh ob15-pact -onboarding 15
-          ./shot.sh ob16-paywall -onboarding 16
-          ./shot.sh ob13-building -onboarding 13
+      - name: Screen 1
+        run: ./shot.sh 1
+        env:
+          SCREENS: ${{ matrix.screens }}
+      - name: Screen 2
+        run: ./shot.sh 2
+        env:
+          SCREENS: ${{ matrix.screens }}
+      - name: Screen 3
+        run: ./shot.sh 3
+        env:
+          SCREENS: ${{ matrix.screens }}
+      - name: Screen 4
+        run: ./shot.sh 4
+        env:
+          SCREENS: ${{ matrix.screens }}
+      - name: Screen 5
+        run: ./shot.sh 5
+        env:
+          SCREENS: ${{ matrix.screens }}
