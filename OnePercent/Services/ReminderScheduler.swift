@@ -13,10 +13,12 @@ enum ReminderScheduler {
         var dayNumber: Int
         var votesToday: Int
         var isTodayWon: Bool
-        /// e.g. "After morning coffee: Read 10 pages"
+        /// The day's first step, e.g. "After waking up: Run 10 minutes", with its identity.
         var firstStep: String?
-        /// e.g. "a Reader"
         var identity: String?
+        /// Today's next undone step and identity, for today's morning cue.
+        var nextStepToday: String?
+        var nextIdentityToday: String?
     }
 
     private static let days = 7
@@ -52,7 +54,9 @@ enum ReminderScheduler {
             if morning > now && !(offset == 0 && plan.votesToday > 0) {
                 let content = UNMutableNotificationContent()
                 content.title = "Day \(dayNumber) · 1%"
-                if let step = plan.firstStep, let identity = plan.identity {
+                let step = offset == 0 ? (plan.nextStepToday ?? plan.firstStep) : plan.firstStep
+                let identity = offset == 0 ? (plan.nextIdentityToday ?? plan.identity) : plan.identity
+                if let step, let identity {
                     content.body = "\(step). Cast your first vote for \(identity)."
                 } else {
                     content.body = "One small step today. Cast your first vote."

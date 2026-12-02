@@ -51,6 +51,16 @@ enum HabitActions {
         save(context)
     }
 
+    /// "Start over": removes every model so onboarding begins again.
+    static func eraseAll(in context: ModelContext) {
+        // Delete object by object (not a batch delete) so every @Query updates at once.
+        for log in (try? context.fetch(FetchDescriptor<HabitLog>())) ?? [] { context.delete(log) }
+        for habit in (try? context.fetch(FetchDescriptor<Habit>())) ?? [] { context.delete(habit) }
+        for goal in (try? context.fetch(FetchDescriptor<Goal>())) ?? [] { context.delete(goal) }
+        for profile in (try? context.fetch(FetchDescriptor<UserProfile>())) ?? [] { context.delete(profile) }
+        save(context)
+    }
+
     static func save(_ context: ModelContext) {
         do {
             try context.save()

@@ -8,7 +8,7 @@ struct YearView: View {
     let onOpenReview: () -> Void
 
     @Query private var goals: [Goal]
-    @State private var isEditingReminders = false
+    @State private var isShowingSettings = false
 
     var body: some View {
         MomentumReader { profile, engine in
@@ -50,14 +50,14 @@ struct YearView: View {
                         .buttonStyle(.glow)
                         Button {
                             HapticsEngine.shared.selection()
-                            isEditingReminders = true
+                            isShowingSettings = true
                         } label: {
-                            Label(profile.remindersEnabled ? "Reminders on" : "Reminders", systemImage: "bell")
+                            Label("Settings", systemImage: "gearshape")
                         }
                         .buttonStyle(.glow)
                     }
-                    .sheet(isPresented: $isEditingReminders) {
-                        ReminderSettingsSheet(profile: profile)
+                    .sheet(isPresented: $isShowingSettings) {
+                        SettingsView(profile: profile)
                     }
 
                     #if DEBUG

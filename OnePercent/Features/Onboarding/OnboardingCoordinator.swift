@@ -20,9 +20,14 @@ enum OnboardingStep: Int, CaseIterable {
 /// to SwiftData in a single save when the paywall closes.
 struct OnboardingCoordinator: View {
     @Environment(\.modelContext) private var context
-    @State private var state = OnboardingState()
-    @State private var step: OnboardingStep = .welcome
+    @State private var state: OnboardingState
+    @State private var step: OnboardingStep
     @State private var isForward = true
+
+    init(startAt step: OnboardingStep = .welcome, state: OnboardingState = OnboardingState()) {
+        _step = State(initialValue: step)
+        _state = State(initialValue: state)
+    }
 
     var body: some View {
         VStack(spacing: 0) {

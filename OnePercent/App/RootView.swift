@@ -24,13 +24,16 @@ struct RootView: View {
     @State private var focus: FocusRequest?
     @State private var focusSetup: Habit?
     @State private var isReviewPresented = false
+    #if DEBUG
+    @State private var isDebugSettingsPresented = false
+    #endif
 
     var body: some View {
         ZStack {
             OnePercentTheme.obsidian.ignoresSafeArea()
 
             if profiles.isEmpty {
-                OnboardingCoordinator()
+                onboarding
                     .transition(.opacity)
             } else {
                 mainApp
@@ -39,6 +42,9 @@ struct RootView: View {
         }
         .animation(OnePercentMotion.navigation, value: profiles.isEmpty)
         .task {
+            #if DEBUG
+            applyDebugLaunch()
+            #endif
             presentReviewIfDue()
         }
         .task {
@@ -49,6 +55,15 @@ struct RootView: View {
             clock.refresh()
             presentReviewIfDue()
         }
+    }
+
+    private var onboarding: some View {
+        #if DEBUG
+        if let step = DebugLaunch.onboardingStep {
+            return OnboardingCoordinator(startAt: step, state: DebugLaunch.sampleOnboarding())
+        }
+        #endif
+        return OnboardingCoordinator()
     }
 
     private var mainApp: some View {
@@ -97,6 +112,11 @@ struct RootView: View {
         .fullScreenCover(isPresented: $isReviewPresented) {
             SundayReviewView()
         }
+        #if DEBUG
+        .sheet(isPresented: $isDebugSettingsPresented) {
+            if let profile = profiles.first { SettingsView(profile: profile) }
+        }
+        #endif
         .sheet(item: $focusSetup) { habit in
             FocusSetupSheet(habit: habit) { minutes, twoMinute in
                 focusSetup = nil
@@ -166,6 +186,32 @@ struct RootView: View {
             }
         }
     }
+
+    // MARK: Debug launch
+
+    #if DEBUG
+    /// Opens a tab or screen from launch arguments (see `DebugLaunch`).
+    private func applyDebugLaunch() {
+        if let debugTab = DebugLaunch.tab { tab = debugTab }
+        let timed = habits.first { $0.timerSeconds != nil } ?? habits.first
+        switch DebugLaunch.screen {
+        case "review":
+            isReviewPresented = true
+        case "focus":
+            if let timed { beginFocus(timed, seconds: 25 * 60, twoMinute: false) }
+        case "setup":
+            focusSetup = timed
+        case "goal":
+            if let goal = timed?.goal { path.append(goal) }
+        case "settings":
+            isDebugSettingsPresented = true
+        case "milestone":
+            profiles.first?.celebratedMilestones = []
+        default:
+            break
+        }
+    }
+    #endif
 
     // MARK: Sunday Review
 

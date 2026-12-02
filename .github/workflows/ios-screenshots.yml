@@ -1,0 +1,93 @@
+name: iOS screenshots
+
+# Debug-only: runs the app in the iOS Simulator with demo data and attaches a
+# small JPEG of each screen to the run as a notice (base64), so screens can be
+# reviewed without a Mac. Run it by hand from the Actions tab, or on pushes to
+# claude/** branches.
+
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest"; fi
+          xcodebuild -version
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project OnePercent.xcodeproj -target OnePercent -sdk iphonesimulator \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO -arch arm64 build | tail -5
+
+      - name: Boot an iPhone
+        run: |
+          runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import sys,json; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; print(r[-1]["identifier"])')
+          udid=$(xcrun simctl create shots "iPhone 16 Pro" "$runtime")
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl ui "$udid" appearance dark
+          xcrun simctl install "$udid" build/Debug-iphonesimulator/OnePercent.app
+
+      - name: Write the capture script
+        run: |
+          cat > shot.sh <<'EOF'
+          #!/bin/bash
+          # shot.sh <name> <launch args...>
+          name="$1"; shift
+          xcrun simctl terminate "$UDID" com.onepercent.app >/dev/null 2>&1 || true
+          xcrun simctl launch "$UDID" com.onepercent.app "$@" >/dev/null
+          sleep 6
+          xcrun simctl io "$UDID" screenshot "/tmp/$name.png" >/dev/null 2>&1
+          sips -Z 860 -s format jpeg -s formatOptions 55 "/tmp/$name.png" --out "/tmp/$name.jpg" >/dev/null
+          echo "::notice title=shot:$name::$(base64 -i "/tmp/$name.jpg" | tr -d '\n')"
+          EOF
+          chmod +x shot.sh
+
+      - name: App screens
+        run: |
+          ./shot.sh today -demo -tab today
+          ./shot.sh goals -demo -tab goals
+          ./shot.sh year -demo -tab year
+          ./shot.sh goal-detail -demo -screen goal
+          ./shot.sh focus -demo -screen focus
+          ./shot.sh focus-setup -demo -screen setup
+          ./shot.sh review -demo -screen review
+          ./shot.sh settings -demo -screen settings
+          ./shot.sh milestone -demo -screen milestone
+
+      - name: Onboarding 1
+        run: |
+          ./shot.sh ob00-welcome -onboarding 0
+          ./shot.sh ob01-name -onboarding 1
+          ./shot.sh ob02-age -onboarding 2
+          ./shot.sh ob04-blockers -onboarding 4
+          ./shot.sh ob05-cliff -onboarding 5
+          ./shot.sh ob06-plateau -onboarding 6
+          ./shot.sh ob07-goals -onboarding 7
+          ./shot.sh ob08-identity -onboarding 8
+
+      - name: Onboarding 2
+        run: |
+          ./shot.sh ob09-tune -onboarding 9
+          ./shot.sh ob10-stacking -onboarding 10
+          ./shot.sh ob11-nevermiss -onboarding 11
+          ./shot.sh ob12-reminders -onboarding 12
+          ./shot.sh ob14-trajectory -onboarding 14
+          ./shot.sh ob15-pact -onboarding 15
+          ./shot.sh ob16-paywall -onboarding 16
+          ./shot.sh ob13-building -onboarding 13

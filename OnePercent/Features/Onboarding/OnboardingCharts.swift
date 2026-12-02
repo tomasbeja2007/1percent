@@ -13,7 +13,7 @@ struct ChartSpace {
 
 /// A sampled curve y = f(x) over part of the unit range.
 struct CurveShape: Shape {
-    let f: (Double) -> Double
+    let f: @Sendable (Double) -> Double
     var from: Double = 0
     var to: Double = 1
     var samples = 90
@@ -32,8 +32,8 @@ struct CurveShape: Shape {
 
 /// The area between two curves over a range (used for the valley).
 struct BandShape: Shape {
-    let upper: (Double) -> Double
-    let lower: (Double) -> Double
+    let upper: @Sendable (Double) -> Double
+    let lower: @Sendable (Double) -> Double
     var from: Double = 0
     var to: Double = 1
     var samples = 60
