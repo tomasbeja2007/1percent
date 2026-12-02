@@ -112,7 +112,7 @@ private struct ChartLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 10.5, weight: .medium))
             .foregroundStyle(bright ? OnePercentTheme.pearl : OnePercentTheme.silver)
             .multilineTextAlignment(.center)
             .fixedSize()
@@ -203,19 +203,22 @@ struct PlateauChartScreen: View {
                         .shadow(color: .white.opacity(0.4), radius: 6)
 
                     Group {
+                        // Each label sits in open space: above the dashed line on the
+                        // left, inside the valley, below both curves on the right, and
+                        // above-left of the breakthrough point.
                         ChartLabel(text: "What you expect")
-                            .position(space.point(0.5, Self.expected(0.5) + 0.1))
+                            .position(space.point(0.22, Self.expected(0.22) + 0.12))
                         ChartLabel(text: "Valley of\ndisappointment")
-                            .position(space.point(0.52, (Self.expected(0.52) + Self.actual(0.52)) / 2))
-                        ChartLabel(text: "What actually happens")
-                            .position(space.point(0.3, Self.actual(0.3) - 0.07))
+                            .position(space.point(0.55, (Self.expected(0.55) + Self.actual(0.55)) / 2))
+                        ChartLabel(text: "What actually\nhappens")
+                            .position(space.point(0.8, 0.2))
                         Circle()
                             .fill(OnePercentTheme.pearl)
                             .frame(width: 9, height: 9)
                             .shadow(color: .white.opacity(0.8), radius: 6)
                             .position(space.point(b, Self.actual(b)))
                         ChartLabel(text: "Breakthrough", bright: true)
-                            .position(space.point(b - 0.06, Self.actual(b) + 0.09))
+                            .position(space.point(b - 0.2, Self.actual(b) + 0.07))
                     }
                     .opacity(Double(drawn))
                 }

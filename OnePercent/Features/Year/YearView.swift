@@ -134,10 +134,10 @@ private struct MonthBars: View {
                 }
 
                 VStack(spacing: 5) {
-                    Text(isCurrent ? "\(stat.daysWon)" : " ")
+                    Text(stat.state == .upcoming || stat.trackedDays == 0 ? " " : "\(stat.daysWon)")
                         .font(.system(size: 9, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(OnePercentTheme.pearl)
+                        .foregroundStyle(isCurrent ? OnePercentTheme.pearl : OnePercentTheme.silver)
                     GeometryReader { proxy in
                         VStack(spacing: 0) {
                             Spacer(minLength: 0)

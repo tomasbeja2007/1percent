@@ -79,12 +79,22 @@ jobs:
           xcrun simctl launch "$UDID" com.onepercent.app $args >/dev/null
           sleep 7
           xcrun simctl io "$UDID" screenshot "/tmp/$name.png" >/dev/null 2>&1
-          sips -Z 800 --matchTo "/System/Library/ColorSync/Profiles/Generic Gray Profile.icc" \
-            -s format jpeg -s formatOptions 48 "/tmp/$name.png" --out "/tmp/$name.jpg" >/dev/null
+          sips -Z 760 --matchTo "/System/Library/ColorSync/Profiles/Generic Gray Profile.icc" \
+            -s format jpeg -s formatOptions 40 "/tmp/$name.png" --out "/tmp/$name.jpg" >/dev/null
           base64 -i "/tmp/$name.jpg" | tr -d '\n' > "/tmp/$name.b64"
           split -b 3900 "/tmp/$name.b64" "/tmp/$name.part."
           parts=(/tmp/$name.part.*)
           count=${#parts[@]}
+          # GitHub keeps at most 10 notices per step; shrink further if needed.
+          while [ "$count" -gt 9 ]; do
+            rm -f /tmp/$name.part.*
+            quality=$((${quality:-40} - 8))
+            sips -s format jpeg -s formatOptions "$quality" "/tmp/$name.jpg" --out "/tmp/$name.jpg" >/dev/null
+            base64 -i "/tmp/$name.jpg" | tr -d '\n' > "/tmp/$name.b64"
+            split -b 3900 "/tmp/$name.b64" "/tmp/$name.part."
+            parts=(/tmp/$name.part.*)
+            count=${#parts[@]}
+          done
           index=0
           for part in "${parts[@]}"; do
             index=$((index + 1))
