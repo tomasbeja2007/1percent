@@ -217,20 +217,19 @@ struct PlateauChartScreen: View {
 
             // The wedge between the lines is too thin for text at phone width,
             // so the three lines are named in a legend underneath.
-            HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
                 legend(dashed: true, "What you expect")
                 legend(dashed: false, "What actually happens")
-                HStack(spacing: 5) {
+                HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(Color.white.opacity(0.14))
-                        .frame(width: 14, height: 9)
+                        .fill(Color.white.opacity(0.16))
+                        .frame(width: 16, height: 9)
                     Text("Valley of disappointment")
                 }
             }
-            .font(.system(size: 10.5, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(OnePercentTheme.silver)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .padding(.horizontal, 4)
 
             Text("1% tracks every vote you cast, so you never quit in the valley.")
                 .font(.system(size: 13))
@@ -245,7 +244,7 @@ struct PlateauChartScreen: View {
 }
 
 private func legend(dashed: Bool, _ title: String) -> some View {
-    HStack(spacing: 5) {
+    HStack(spacing: 8) {
         Path { path in
             path.move(to: CGPoint(x: 0, y: 4))
             path.addLine(to: CGPoint(x: 16, y: 4))

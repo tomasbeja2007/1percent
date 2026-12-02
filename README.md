@@ -4,18 +4,33 @@ Native SwiftUI habit and identity app for iOS 17+. "Get 1% better every day."
 
 Dark and calm, lit from above like Opal, with the day laid out like Tiimo. The palette is monochrome obsidian, silver and pearl. Apple's New York serif is used for big words and SF Pro for everything else, with one live glass orb per screen at most.
 
+All four phases of the build spec are built: the motion system, the core app, onboarding with the paywall, and widgets, the Live Activity and Apple Health.
+
 ## Run it on your iPhone
 
-1. Open `OnePercent.xcodeproj` in **Xcode 16 or newer**. The project uses Xcode 16's folder-synced format, so any file added under `OnePercent/` is picked up automatically.
-2. Select the **OnePercent** target, open **Signing & Capabilities** and pick your **Team**. If `com.onepercent.app` is already taken on your account, change the bundle ID.
-3. **To test the paywall:** go to Product → Scheme → Edit Scheme → Run → Options and set **StoreKit Configuration** to `Config/OnePercent.storekit`. The yearly ($39.99, 7-day free trial) and monthly ($7.99) plans then work in local testing without App Store Connect.
-4. Choose your iPhone and press Run. Haptics, tilt and 120Hz only work on a real device.
+1. Open `OnePercent.xcodeproj` in **Xcode 16 or newer**. The project uses Xcode 16's folder-synced format, so any file added under `OnePercent/`, `Shared/` or `OnePercentWidgets/` is picked up automatically.
+2. Set your **Team** on both targets under **Signing & Capabilities**: **OnePercent** and **OnePercentWidgets**. If `com.onepercent.app` is already taken on your account, change the bundle ID on both targets (the widget's must start with the app's) and the App Group to match, in `Config/*.entitlements` and `SharedStore.appGroup`.
+3. Choose your iPhone and press Run. Haptics, tilt and 120Hz only work on a real device.
 
-A fresh install starts with onboarding. To see it again, delete the app from the phone and run it again.
+The shared **OnePercent** scheme already selects `Config/OnePercent.storekit`. The yearly ($39.99, 7-day free trial) and monthly ($7.99) plans therefore work in local testing without App Store Connect.
+
+A fresh install starts with onboarding. **Settings → Start over** erases everything and starts it again.
+
+**Demo mode (debug builds only).** Product → Scheme → Edit Scheme → Run → Arguments lists switches you can tick:
+- `-demo`: 14 days of example history, kept in memory only, so your real data is untouched.
+- `-onboarding 0`: jump to any onboarding screen, 0 to 16.
+- `-tab year`: open on a tab.
+- `-screen focus`: open a screen (`focus`, `setup`, `review`, `settings`, `goal`, `milestone`).
+
+## Continuous checks
+
+Every push runs two GitHub Actions workflows on a Mac:
+- **iOS build** builds the app and widgets for the simulator (Debug) and for a device (Release), runs the 25 engine tests, and lists every compiler error and warning on the run.
+- **iOS screenshots** runs the app in an iPhone 16 Pro simulator with demo data and captures all 25 main screens and onboarding steps.
 
 ## Run the engine tests
 
-The momentum maths (`MomentumEngine`) is plain Swift with no UI. It lives in `OnePercent/Core` and is linked into a small Swift package that has 25 tests:
+The momentum maths (`MomentumEngine`) is plain Swift with no UI. It lives in `Shared/Core` and is linked into a small Swift package that has 25 tests:
 
 ```bash
 cd CoreTests && swift test
@@ -56,17 +71,31 @@ cd CoreTests && swift test
 
 **Reminders:** a morning cue and an evening streak guard for the next 7 days. They're rescheduled as you check in, so a day you've already won never gets a streak-guard nudge. During a free trial you also get a reminder 2 days before it ends.
 
+**Settings** (from Year): your name and Day 1, reminders, subscription status, manage and restore, your sealed pact, version, terms, and hold to start over.
+
+**Widgets**
+- **Today's 1%.** Small: the daily orb with today's percentage. Medium: up to 3 habits you can check off on the Home Screen without opening the app. Lock Screen: inline counter, circular gauge and a two-habit list.
+- **Your Year.** Large: 12 month bars, days won, Never Missed Twice and streak, plus checkable habits.
+- **Streak.** A Lock Screen flame with your streak.
+
+All widgets refresh on every change and just after midnight.
+
+**Live Activity:** a running Focus Timer shows on the Lock Screen and in the Dynamic Island. It follows pause and +1 min, and ends with the session.
+
+**Apple Health:** in a goal's editor, link the habit to running, walking, cycling, swimming, strength, yoga or mindful minutes. When a matching entry is logged today, the habit checks itself off as soon as the app opens. 1% only reads from Health and never writes to it.
+
 All dates, day counts and month names come from your calendar and your start day. No year or month is written into the app.
 
 ## Before the App Store
 
 - In App Store Connect, create the subscription group with `com.onepercent.app.yearly` (7-day free trial) and `com.onepercent.app.monthly`.
 - Add a privacy policy URL. The paywall already links Apple's standard Terms of Use.
-- Phase 4 (not built yet): widgets, the Focus Timer Live Activity, Apple Health auto-check, and the shared App Group store they need.
+- In the Apple Developer portal, the App ID needs the App Groups (`group.com.onepercent.app`) and HealthKit capabilities. Automatic signing adds them when your Team has a paid membership.
 
 ## How it fits together
 
-- **Progress numbers.** `MomentumEngine` (in `Core/`) works on plain copies of your habits and their history. `MomentumReader` rebuilds it from SwiftData, so a check-in refreshes every number on every screen.
+- **Shared code.** `Shared/` is compiled into both the app and the widget extension: models, engine, theme, the store, the check-in intent and the Live Activity attributes. The store lives in the App Group, so widgets read the same data. A widget check-in makes the app reopen the store when it next comes to the front.
+- **Progress numbers.** `MomentumEngine` (in `Shared/Core/`) works on plain copies of your habits and their history. `MomentumReader` rebuilds it from SwiftData, so a check-in refreshes every number on every screen.
 - **Saving.** Every check-in and Sunday Review fix goes through `HabitActions`, which keeps one log per habit per day and saves immediately.
 - **Midnight.** `DayClock` rolls the app over at local midnight and whenever it comes back to the foreground.
 - **Live orbs.** The orbs are drawn live by `ObsidianOrbView` with the Metal shader in `Orbs/ObsidianGlass.metal`. They breathe, follow your finger and tilt. The PNG orbs in `Shared/WidgetOrbs.xcassets` are reserved for widgets.
@@ -75,25 +104,33 @@ All dates, day counts and month names come from your calendar and your start day
 ## File tree
 
 ```
-OnePercent.xcodeproj/
-Config/                    Info.plist (120Hz, launch colour), OnePercent.storekit (local test plans)
-OnePercent/
-  App/                     app entry, RootView (onboarding → tabs, Focus, review), MomentumReader
+OnePercent.xcodeproj/      app + widget targets, shared OnePercent scheme
+Config/                    Info.plists, entitlements, OnePercent.storekit (local test plans)
+Shared/                    compiled into the app and the widgets
   Core/                    DayKey, MomentumEngine (pure, unit-tested)
-  Models/                  SwiftData models, HabitActions, TimeSlot, AnchorCue, DayClock
-  Services/                PurchaseManager, ReminderScheduler, ReminderSync + reminder settings
-  DesignSystem/            palette and type, motion springs, haptics
+  Models/                  SwiftData models, HabitActions, TimeSlot, AnchorCue, SharedStore
+  DesignSystem/            palette and type, motion springs
+  Intents/                 ToggleHabitIntent (check off from a widget)
+  Focus/                   Live Activity attributes
+OnePercent/
+  App/                     app entry, RootView, MomentumReader, DebugLaunch (debug only)
+  Models/                  DayClock
+  Services/                purchases, reminders, Live Activity, Apple Health
+  DesignSystem/            haptics
   Orbs/                    ObsidianOrbView, Metal glass shader, tilt input
   Components/              dock, buttons, chips, rows, swipe-to-2m, signature canvas
   Features/
     Onboarding/            coordinator, conversation screens, charts, system screens, paywall
     Today/                 Today, week strip, rescue line, goal tiles
     FocusTimer/            setup sheet, timer, Bubble Pop
-    Goals/                 Goals, Goal Detail, goal editor
+    Goals/                 Goals, Goal Detail, goal editor (with Apple Health link)
     Year/                  Year, milestone unlock moment
     Review/                Sunday Review
+    Settings/              Settings
   Sandbox/                 Phase 1 Motion Sandbox (debug builds only, bottom of Year)
-CoreTests/                 Swift package that tests OnePercent/Core
-Shared/WidgetOrbs.xcassets PNG orbs for the Phase 4 widgets
+  Resources/               app icon, colours, privacy manifest
+OnePercentWidgets/         widgets, Live Activity, PNG orbs, privacy manifest
+CoreTests/                 Swift package that tests Shared/Core
+.github/workflows/         build + tests, simulator screenshots
 Art/                       mockups, build spec, asset guide
 ```
