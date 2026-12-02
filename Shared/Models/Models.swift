@@ -77,7 +77,7 @@ final class Habit {
     /// Minutes after local midnight; also the habit's order on Today.
     var timeSlot: Int
     var timerSeconds: Int?
-    /// `HKWorkoutActivityType` raw value for Apple Health auto-check (Phase 4).
+    /// Apple Health auto-check link (`HealthLink` raw value); nil or 0 when off.
     var healthKitWorkoutTypeRaw: Int?
     var goal: Goal?
     @Relationship(deleteRule: .cascade, inverse: \HabitLog.habit) var logs: [HabitLog] = []

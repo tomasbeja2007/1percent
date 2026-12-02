@@ -68,6 +68,7 @@ struct FocusTimerView: View {
     let sessionTitle: String
     let subtitle: String
     var upNext: String?
+    var onClockChange: ((FocusClock) -> Void)?
     let onFinish: (FocusTimerOutcome) -> Void
 
     @State private var clock: FocusClock
@@ -76,10 +77,12 @@ struct FocusTimerView: View {
     @State private var isConfirmingLeave = false
 
     init(sessionTitle: String, subtitle: String, duration: TimeInterval, upNext: String? = nil,
+         onClockChange: ((FocusClock) -> Void)? = nil,
          onFinish: @escaping (FocusTimerOutcome) -> Void) {
         self.sessionTitle = sessionTitle
         self.subtitle = subtitle
         self.upNext = upNext
+        self.onClockChange = onClockChange
         self.onFinish = onFinish
         _clock = State(initialValue: FocusClock(duration: duration))
     }
@@ -150,6 +153,8 @@ struct FocusTimerView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .hazeBackground(0.6)
+        .onAppear { onClockChange?(clock) }
+        .onChange(of: clock) { _, updated in onClockChange?(updated) }
         .task(id: clock.endDate) {
             guard clock.isRunning else { return }
             let remaining = clock.remaining(at: .now)

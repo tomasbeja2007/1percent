@@ -177,9 +177,9 @@ struct PlateauChartScreen: View {
     let onContinue: () -> Void
 
     static func expected(_ x: Double) -> Double { 0.06 + 0.78 * x }
-    static func actual(_ x: Double) -> Double { 0.06 + pow(x, 2.2) }
-    /// Where results overtake expectations: x^1.2 = 0.78.
-    static let breakthrough = pow(0.78, 1 / 1.2)
+    static func actual(_ x: Double) -> Double { 0.06 + pow(x, 3) }
+    /// Where results overtake expectations: x^2 = 0.78.
+    static let breakthrough = pow(0.78, 0.5)
 
     var body: some View {
         OnboardingScaffold(
@@ -191,7 +191,7 @@ struct PlateauChartScreen: View {
                 let b = Self.breakthrough
                 ZStack(alignment: .topLeading) {
                     BandShape(upper: Self.expected, lower: Self.actual, from: 0.02, to: b)
-                        .fill(Color.white.opacity(0.06))
+                        .fill(Color.white.opacity(0.09))
                         .opacity(Double(drawn))
                     CurveShape(f: Self.expected)
                         .trim(from: 0, to: drawn)
@@ -203,26 +203,34 @@ struct PlateauChartScreen: View {
                         .shadow(color: .white.opacity(0.4), radius: 6)
 
                     Group {
-                        // Each label sits in open space: above the dashed line on the
-                        // left, inside the valley, below both curves on the right, and
-                        // above-left of the breakthrough point.
-                        ChartLabel(text: "What you expect")
-                            .position(space.point(0.22, Self.expected(0.22) + 0.12))
-                        ChartLabel(text: "Valley of\ndisappointment")
-                            .position(space.point(0.55, (Self.expected(0.55) + Self.actual(0.55)) / 2))
-                        ChartLabel(text: "What actually\nhappens")
-                            .position(space.point(0.8, 0.2))
                         Circle()
                             .fill(OnePercentTheme.pearl)
                             .frame(width: 9, height: 9)
                             .shadow(color: .white.opacity(0.8), radius: 6)
                             .position(space.point(b, Self.actual(b)))
                         ChartLabel(text: "Breakthrough", bright: true)
-                            .position(space.point(b - 0.2, Self.actual(b) + 0.07))
+                            .position(space.point(b - 0.2, Self.actual(b) + 0.06))
                     }
                     .opacity(Double(drawn))
                 }
             }
+
+            // The wedge between the lines is too thin for text at phone width,
+            // so the three lines are named in a legend underneath.
+            HStack(spacing: 14) {
+                legend(dashed: true, "What you expect")
+                legend(dashed: false, "What actually happens")
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(Color.white.opacity(0.14))
+                        .frame(width: 14, height: 9)
+                    Text("Valley of disappointment")
+                }
+            }
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(OnePercentTheme.silver)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
 
             Text("1% tracks every vote you cast, so you never quit in the valley.")
                 .font(.system(size: 13))
@@ -233,6 +241,19 @@ struct PlateauChartScreen: View {
             Button("Continue", action: onContinue)
                 .buttonStyle(.pearl)
         }
+    }
+}
+
+private func legend(dashed: Bool, _ title: String) -> some View {
+    HStack(spacing: 5) {
+        Path { path in
+            path.move(to: CGPoint(x: 0, y: 4))
+            path.addLine(to: CGPoint(x: 16, y: 4))
+        }
+        .stroke(dashed ? OnePercentTheme.silver.opacity(0.7) : OnePercentTheme.pearl,
+                style: StrokeStyle(lineWidth: dashed ? 1.5 : 2.2, lineCap: .round, dash: dashed ? [3, 3] : []))
+        .frame(width: 16, height: 8)
+        Text(title)
     }
 }
 

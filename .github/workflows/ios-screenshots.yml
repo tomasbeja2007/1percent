@@ -69,6 +69,10 @@ jobs:
           xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl ui "$udid" appearance dark
           xcrun simctl install "$udid" OnePercent.app
+          # Warm-up launch: the first launch on a fresh simulator is slow.
+          xcrun simctl launch "$udid" com.onepercent.app -demo >/dev/null
+          sleep 15
+          xcrun simctl terminate "$udid" com.onepercent.app || true
           cat > shot.sh <<'EOF'
           #!/bin/bash
           # shot.sh <index>: captures the index-th screen of this shard.

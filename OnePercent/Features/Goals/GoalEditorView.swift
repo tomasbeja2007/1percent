@@ -35,6 +35,7 @@ struct GoalEditorView: View {
     @State private var time = TimeSlot.date(for: 7 * 60)
     @State private var hasTimer = false
     @State private var timerMinutes = 25
+    @State private var healthLink = HealthLink.off
     @State private var isConfirmingDelete = false
     @State private var didLoad = false
 
@@ -105,6 +106,24 @@ struct GoalEditorView: View {
                         Stepper(value: $timerMinutes, in: 1...120, step: timerMinutes < 10 ? 1 : 5) {
                             Text("\(timerMinutes) min").monospacedDigit()
                         }
+                    }
+                }
+
+                if HealthSync.isAvailable {
+                    Section {
+                        Picker("Auto-check from", selection: $healthLink) {
+                            ForEach(HealthLink.allCases) { link in
+                                Text(link.title).tag(link)
+                            }
+                        }
+                        .onChange(of: healthLink) { _, link in
+                            guard link != .off else { return }
+                            Task { _ = await HealthSync.requestAuthorization() }
+                        }
+                    } header: {
+                        Text("Apple Health")
+                    } footer: {
+                        Text("When a matching workout or mindful session is logged in Health, this habit checks itself off.")
                     }
                 }
 
@@ -182,6 +201,7 @@ struct GoalEditorView: View {
             time = TimeSlot.date(for: habit.timeSlot)
             hasTimer = habit.timerSeconds != nil
             timerMinutes = max(1, (habit.timerSeconds ?? 25 * 60) / 60)
+            healthLink = HealthLink(habit: habit)
         }
     }
 
@@ -213,6 +233,7 @@ struct GoalEditorView: View {
         habit.anchorCue = cue
         habit.timeSlot = TimeSlot.minutes(from: time)
         habit.timerSeconds = hasTimer ? timerMinutes * 60 : nil
+        habit.healthKitWorkoutTypeRaw = healthLink == .off ? nil : healthLink.rawValue
 
         HabitActions.save(context)
         HapticsEngine.shared.checkIn()

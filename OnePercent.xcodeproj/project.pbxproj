@@ -6,8 +6,40 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A46BE8948965D9668526A663 /* OnePercentWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0DFF501178EB26CFF2F3A0C /* OnePercentWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0132906D42D8D559245556B5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A57941C9B6F2F11FFE46F429 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB9FF120153ED989245D057E;
+			remoteInfo = OnePercentWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		CD3E17A72738809FB8E94A2B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A46BE8948965D9668526A663 /* OnePercentWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		463C5324CC1F0C592328945C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		87748DD9885838C41F6FDE03 /* OnePercent.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OnePercent.entitlements; sourceTree = "<group>"; };
+		C02D1A0744E366660A34B5A0 /* OnePercentWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OnePercentWidgets.entitlements; sourceTree = "<group>"; };
+		CE56A59598C2EC118640F7C7 /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		C0DFF501178EB26CFF2F3A0C /* OnePercentWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OnePercentWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DB02BB9319F8C311D5513E67 /* OnePercent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OnePercent.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -17,10 +49,27 @@
 			path = OnePercent;
 			sourceTree = "<group>";
 		};
+		161F7B940475253B24D96599 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		71880453B85E4E5AE2ABC54B /* OnePercentWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OnePercentWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		4ABF3CA02138D5F5F279FCCE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB6C655327F73D3BE6627F29 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -34,6 +83,8 @@
 			isa = PBXGroup;
 			children = (
 				93C7B7C7D16FA12160256114 /* OnePercent */,
+				161F7B940475253B24D96599 /* Shared */,
+				71880453B85E4E5AE2ABC54B /* OnePercentWidgets */,
 				C4D8562AB8F059BF3BD84FFB /* Config */,
 				9FBB81ADE8897EC52BF45204 /* Products */,
 			);
@@ -43,6 +94,7 @@
 			isa = PBXGroup;
 			children = (
 				DB02BB9319F8C311D5513E67 /* OnePercent.app */,
+				C0DFF501178EB26CFF2F3A0C /* OnePercentWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -51,6 +103,9 @@
 			isa = PBXGroup;
 			children = (
 				463C5324CC1F0C592328945C /* Info.plist */,
+				87748DD9885838C41F6FDE03 /* OnePercent.entitlements */,
+				C02D1A0744E366660A34B5A0 /* OnePercentWidgets.entitlements */,
+				CE56A59598C2EC118640F7C7 /* Widget-Info.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -65,13 +120,16 @@
 				001915438A26C019428D9C4E /* Sources */,
 				4ABF3CA02138D5F5F279FCCE /* Frameworks */,
 				B06A0E38CA14F996CFFD2C7B /* Resources */,
+				CD3E17A72738809FB8E94A2B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AE122FEDF1CFE1CADBC20F23 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				93C7B7C7D16FA12160256114 /* OnePercent */,
+				161F7B940475253B24D96599 /* Shared */,
 			);
 			name = OnePercent;
 			packageProductDependencies = (
@@ -79,6 +137,29 @@
 			productName = OnePercent;
 			productReference = DB02BB9319F8C311D5513E67 /* OnePercent.app */;
 			productType = "com.apple.product-type.application";
+		};
+		BB9FF120153ED989245D057E /* OnePercentWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDF8401B9009A20F49F9097E /* Build configuration list for PBXNativeTarget "OnePercentWidgets" */;
+			buildPhases = (
+				222AEA64A31C84E3854681B3 /* Sources */,
+				BB6C655327F73D3BE6627F29 /* Frameworks */,
+				E4CF1E8739639572A7FD9149 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				71880453B85E4E5AE2ABC54B /* OnePercentWidgets */,
+				161F7B940475253B24D96599 /* Shared */,
+			);
+			name = OnePercentWidgets;
+			packageProductDependencies = (
+			);
+			productName = OnePercentWidgets;
+			productReference = C0DFF501178EB26CFF2F3A0C /* OnePercentWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -91,6 +172,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					D6CC89C2260E878962D3BA85 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					BB9FF120153ED989245D057E = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -110,12 +194,20 @@
 			projectRoot = "";
 			targets = (
 				D6CC89C2260E878962D3BA85 /* OnePercent */,
+				BB9FF120153ED989245D057E /* OnePercentWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B06A0E38CA14F996CFFD2C7B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4CF1E8739639572A7FD9149 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -132,7 +224,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		222AEA64A31C84E3854681B3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AE122FEDF1CFE1CADBC20F23 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB9FF120153ED989245D057E /* OnePercentWidgets */;
+			targetProxy = 0132906D42D8D559245556B5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C1E98FEDAB5BA49AEA36ACC7 /* Debug */ = {
@@ -201,6 +308,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/OnePercent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -209,6 +317,8 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "1%";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "1% reads your workouts and mindful minutes to check off linked habits automatically. Nothing is written to Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
@@ -234,6 +344,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/OnePercent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -242,6 +353,8 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "1%";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "1% reads your workouts and mindful minutes to check off linked habits automatically. Nothing is written to Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
@@ -254,6 +367,62 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.onepercent.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		5AD9C8072B46AA73892672B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/OnePercentWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "1%";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.onepercent.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7D8EF2B450D989BD5F5CE426 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/OnePercentWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "1%";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.onepercent.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -279,6 +448,15 @@
 			buildConfigurations = (
 				84EAB40294F18F9D35EECD3A /* Debug */,
 				8AC9EFF45E04CAE55720315B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CDF8401B9009A20F49F9097E /* Build configuration list for PBXNativeTarget "OnePercentWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AD9C8072B46AA73892672B8 /* Debug */,
+				7D8EF2B450D989BD5F5CE426 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

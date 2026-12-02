@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import WidgetKit
 
 /// Every write to habit history goes through here, so one day never holds
 /// two logs for the same habit and the store is saved right away.
@@ -67,6 +68,8 @@ enum HabitActions {
         } catch {
             context.rollback()
         }
+        // Home and Lock Screen widgets read the same store.
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 

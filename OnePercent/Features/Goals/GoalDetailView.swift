@@ -170,7 +170,11 @@ private struct DailySystemCard: View {
                 if let seconds = habit.timerSeconds {
                     TagChip(title: "\(seconds / 60) min focus", symbol: "timer")
                 }
-                TagChip(title: "2m counts", symbol: "checkmark")
+                if HealthLink(habit: habit) != .off {
+                    TagChip(title: HealthLink(habit: habit).title, symbol: "heart")
+                } else {
+                    TagChip(title: "2m counts", symbol: "checkmark")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

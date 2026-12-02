@@ -46,6 +46,7 @@ struct RootView: View {
             applyDebugLaunch()
             #endif
             presentReviewIfDue()
+            await HealthSync.sync(habits: habits, in: context)
         }
         .task {
             await clock.runMidnightTicks()
@@ -54,6 +55,7 @@ struct RootView: View {
             guard phase == .active else { return }
             clock.refresh()
             presentReviewIfDue()
+            Task { await HealthSync.sync(habits: habits, in: context) }
         }
     }
 
@@ -87,7 +89,15 @@ struct RootView: View {
                     sessionTitle: focus.isTwoMinute ? "2-minute version · 1%" : "Focus session · 1%",
                     subtitle: "\(focus.habit.anchorCue) · \(focus.isTwoMinute ? focus.habit.twoMinuteFallback : focus.habit.title)",
                     duration: focus.duration,
-                    upNext: upNext(after: focus.habit)
+                    upNext: upNext(after: focus.habit),
+                    onClockChange: { clock in
+                        FocusActivityController.sync(
+                            habitTitle: focus.isTwoMinute ? focus.habit.twoMinuteFallback : focus.habit.title,
+                            anchorCue: focus.habit.anchorCue,
+                            clock: clock,
+                            isTwoMinute: focus.isTwoMinute
+                        )
+                    }
                 ) { outcome in
                     finishFocus(focus, outcome: outcome)
                 }
@@ -171,6 +181,7 @@ struct RootView: View {
     }
 
     private func finishFocus(_ request: FocusRequest, outcome: FocusTimerOutcome) {
+        FocusActivityController.end()
         withAnimation(OnePercentMotion.navigation) {
             focus = nil
         }
